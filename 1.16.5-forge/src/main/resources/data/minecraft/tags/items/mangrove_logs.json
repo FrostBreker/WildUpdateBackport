@@ -1,0 +1,9 @@
+{
+  "values": [
+    "wildupdate:mangrove_log",
+    "wildupdate:mangrove_wood",
+    "wildupdate:stripped_mangrove_log",
+    "wildupdate:stripped_mangrove_wood"
+  ],
+  "replace": false
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wildupdate:block/ochre_froglight_top",
+    "side": "wildupdate:block/ochre_froglight_side"
+  }
+}

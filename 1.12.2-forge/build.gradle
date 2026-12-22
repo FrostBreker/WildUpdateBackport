@@ -1,0 +1,139 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '5.1.+'
+}
+
+version = '1.0.0-1.12.2'
+group = 'fr.frostbreker.wildupdate'
+archivesBaseName = 'wildupdate'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
+
+def isArmMac = System.getProperty('os.name').toLowerCase().contains('mac') && System.getProperty('os.arch') == 'aarch64'
+
+// Dev-only harness (never in the jar): -Pautoworld creates a new world at the title screen and runs smoke checks.
+sourceSets {
+    devtest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
+minecraft {
+    mappings channel: 'stable', version: '39-1.12'
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            // Dev-only boot class path fixes: see prepareDevFix at the end of this file.
+            def devfix = "${project.buildDir}/devfix"
+            jvmArg "-Xbootclasspath/a:${devfix}" + (isArmMac ? ":${devfix}/jna.jar:${devfix}/objc.jar" : '')
+            if (project.hasProperty('autoworld')) {
+                property 'wildupdate.devtest.autoworld', 'true'
+            }
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                wildupdate {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    mavenLocal()
+    mavenCentral()
+    flatDir {
+        dirs '../../CavesAndCliffsBackport/1.12.2-forge/build/libs'
+    }
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
+    implementation fg.deobf('fr.frostbreker.frostbackport:frostbackport-1.12.2-forge:1.0.2-1.12.2')
+    runtimeOnly fg.deobf('local:cavesandcliffs:1.0.2-1.12.2')
+}
+
+configurations.configureEach {
+    exclude group: 'net.minecraftforge', module: 'mergetool'
+}
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    from('../common-resources') {
+        include 'logo.png'
+        include 'assets/wildupdate/textures/**'
+        include 'assets/wildupdate/sounds/**'
+        include 'assets/wildupdate/sounds.json'
+    }
+}
+
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'     : 'wildupdate',
+                'Specification-Vendor'    : 'FrostBreker',
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.version,
+                'Implementation-Vendor'   : 'FrostBreker',
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}
+
+jar.finalizedBy('reobfJar')
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Dev-only fixes for runClient (nothing here reaches the jar). Classes and resources in build/devfix go on the boot
+// class path, which LaunchClassLoader searches first.
+// 1) ForgeGradle 5 builds the 1.12.2 dev jars with a stub Side enum that has a third value (BUKKIT): NetworkRegistry
+//    .newChannel then throws a NullPointerException at mod construction. The real Side is taken from the universal jar.
+// 2) Apple Silicon with an arm64 Java 8: LWJGL 2, JNA 4.4 and java-objc-bridge 1.0 (narrator) ship x86_64 natives only.
+//    The arm64 LWJGL natives, JNA 5.10 and objc-bridge 1.1.0-mmachina.1 (Java 8 classes, universal libjcocoa) are the
+//    ones Prism Launcher uses; their location can be overridden with -PprismLibraries.
+def forgeUniversal = file("${gradle.gradleUserHomeDir}/caches/forge_gradle/maven_downloader/net/minecraftforge/forge/1.12.2-14.23.5.2860/forge-1.12.2-14.23.5.2860-universal.jar")
+def prismLibs = file(project.findProperty('prismLibraries') ?: "${System.getProperty('user.home')}/Library/Application Support/PrismLauncher/libraries")
+def armNatives = new File(prismLibs, 'org/lwjgl/lwjgl/lwjgl-platform/2.9.4-nightly-20150209/lwjgl-platform-2.9.4-nightly-20150209-natives-osx-arm64.jar')
+def armObjc = new File(prismLibs, 'ca/weblite/java-objc-bridge/1.1.0-mmachina.1/java-objc-bridge-1.1.0-mmachina.1.jar')
+def armJna = configurations.detachedConfiguration(dependencies.create('net.java.dev.jna:jna:5.10.0')).tap { transitive = false }
+
+tasks.register('prepareDevFix', Copy) {
+    from(zipTree(forgeUniversal)) { include 'net/minecraftforge/fml/relauncher/Side.class' }
+    if (isArmMac && armObjc.exists()) {
+        from(armJna) { rename { 'jna.jar' } }
+        from(armObjc) { rename { 'objc.jar' } }
+    }
+    into "${buildDir}/devfix"
+    onlyIf { forgeUniversal.exists() }
+}
+tasks.matching { it.name == 'runClient' }.configureEach {
+    dependsOn 'prepareDevFix'
+    // FML 1.12.2 finds mods by scanning the class path: the devtest source set is a separate @Mod.
+    if (project.hasProperty('autoworld')) {
+        dependsOn 'devtestClasses'
+        classpath += sourceSets.devtest.output
+    }
+}
+if (isArmMac) {
+    tasks.matching { it.name == 'extractNatives' }.configureEach { t ->
+        t.outputs.upToDateWhen { false }
+        t.doLast {
+            if (armNatives.exists()) {
+                copy {
+                    from zipTree(armNatives)
+                    include '*.dylib'
+                    into "${buildDir}/natives"
+                }
+            } else {
+                logger.warn("arm64 LWJGL 2 natives not found at ${armNatives}: runClient needs an x86_64 Java 8")
+            }
+        }
+    }
+}

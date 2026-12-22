@@ -1,0 +1,44 @@
+# Gradle
+.gradle/
+**/build/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# Runtime / test directories
+run/
+**/run/
+logs/
+crash-reports/
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.eclipse/
+.classpath
+.project
+.settings/
+bin/
+out/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Local platform staging files
+DESCRIPTION_CURSEFORGE_MODRINTH.md
+CURSEFORGE_CHANGELOG_*.md
+
+# Mojang data, assets and decompiled code: local reference only, never commit or ship it
+vanilla_reference/
+
+# Internal planning documents
+PLAN/
+
+# Dropped version, kept on disk only
+1.7.10-forge/

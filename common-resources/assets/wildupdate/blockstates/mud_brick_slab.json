@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "wildupdate:block/mud_brick_slab"
+    },
+    "type=double": {
+      "model": "wildupdate:block/mud_bricks"
+    },
+    "type=top": {
+      "model": "wildupdate:block/mud_brick_slab_top"
+    }
+  }
+}

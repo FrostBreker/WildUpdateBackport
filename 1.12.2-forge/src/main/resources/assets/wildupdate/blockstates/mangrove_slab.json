@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom": {
+      "model": "wildupdate:mangrove_slab"
+    },
+    "half=top": {
+      "model": "wildupdate:mangrove_slab_top"
+    }
+  }
+}

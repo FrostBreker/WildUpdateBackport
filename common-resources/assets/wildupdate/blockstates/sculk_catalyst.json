@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "bloom=false": {
+      "model": "wildupdate:block/sculk_catalyst"
+    },
+    "bloom=true": {
+      "model": "wildupdate:block/sculk_catalyst_bloom"
+    }
+  }
+}

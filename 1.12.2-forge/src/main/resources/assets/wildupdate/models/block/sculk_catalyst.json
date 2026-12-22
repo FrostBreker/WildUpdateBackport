@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "wildupdate:block/sculk_catalyst_bottom",
+    "side": "wildupdate:block/sculk_catalyst_side",
+    "top": "wildupdate:block/sculk_catalyst_top"
+  }
+}

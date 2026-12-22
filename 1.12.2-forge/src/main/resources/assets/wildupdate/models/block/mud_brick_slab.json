@@ -1,0 +1,8 @@
+{
+  "parent": "block/half_slab",
+  "textures": {
+    "bottom": "wildupdate:block/mud_bricks",
+    "side": "wildupdate:block/mud_bricks",
+    "top": "wildupdate:block/mud_bricks"
+  }
+}

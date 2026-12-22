@@ -1,0 +1,33 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/city_center_1",
+        "processors": "wildupdate:ancient_city_start_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/city_center_2",
+        "processors": "wildupdate:ancient_city_start_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/city_center_3",
+        "processors": "wildupdate:ancient_city_start_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty",
+  "name": "wildupdate:ancient_city/city_center"
+}

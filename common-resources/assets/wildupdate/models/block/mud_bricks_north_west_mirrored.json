@@ -1,0 +1,6 @@
+{
+  "parent": "wildupdate:block/cube_north_west_mirrored_all",
+  "textures": {
+    "all": "wildupdate:block/mud_bricks"
+  }
+}

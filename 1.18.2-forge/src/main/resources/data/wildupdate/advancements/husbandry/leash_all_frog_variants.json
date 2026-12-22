@@ -1,0 +1,17 @@
+{
+  "parent": "wildupdate:husbandry/tadpole_in_a_bucket",
+  "display": {
+    "icon": { "item": "minecraft:lead" },
+    "title": { "translate": "advancements.husbandry.leash_all_frog_variants.title" },
+    "description": { "translate": "advancements.husbandry.leash_all_frog_variants.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "temperate": { "trigger": "wildupdate:leash_frog_temperate" },
+    "warm": { "trigger": "wildupdate:leash_frog_warm" },
+    "cold": { "trigger": "wildupdate:leash_frog_cold" }
+  }
+}

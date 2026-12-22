@@ -1,0 +1,6 @@
+{
+  "parent": "block/trapdoor_top",
+  "textures": {
+    "texture": "wildupdate:block/mangrove_trapdoor"
+  }
+}

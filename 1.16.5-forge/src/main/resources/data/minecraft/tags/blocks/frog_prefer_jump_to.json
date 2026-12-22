@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:lily_pad",
+    {
+      "id": "cavesandcliffs:big_dripleaf",
+      "required": false
+    }
+  ]
+}

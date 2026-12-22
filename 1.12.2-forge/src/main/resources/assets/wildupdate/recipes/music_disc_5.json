@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "wildupdate:feature_enabled",
+      "feature": "wildupdate:ancient_city"
+    }
+  ],
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "wildupdate:disc_fragment_5"
+    }
+  },
+  "result": {
+    "item": "wildupdate:music_disc_5"
+  }
+}

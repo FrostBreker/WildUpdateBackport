@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "wildupdate:feature_enabled",
+      "feature": "wildupdate:mangrove_swamp"
+    }
+  ],
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "wildupdate:packed_mud"
+    }
+  },
+  "result": {
+    "count": 4,
+    "item": "wildupdate:mud_bricks"
+  }
+}

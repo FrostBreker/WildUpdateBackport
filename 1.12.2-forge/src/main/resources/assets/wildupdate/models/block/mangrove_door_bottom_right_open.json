@@ -1,0 +1,7 @@
+{
+  "parent": "block/door_bottom",
+  "textures": {
+    "bottom": "wildupdate:block/mangrove_door_bottom",
+    "top": "wildupdate:block/mangrove_door_top"
+  }
+}

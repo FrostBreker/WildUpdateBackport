@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "wildupdate:block/mangrove_pressure_plate"
+    },
+    "powered=true": {
+      "model": "wildupdate:block/mangrove_pressure_plate_down"
+    }
+  }
+}

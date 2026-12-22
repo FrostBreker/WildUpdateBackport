@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "minecraft:dirt",
+    "minecraft:grass_block",
+    "minecraft:podzol",
+    "minecraft:coarse_dirt",
+    "minecraft:mycelium",
+    "minecraft:sand",
+    "minecraft:red_sand",
+    "minecraft:gravel",
+    "minecraft:clay",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:netherrack",
+    "minecraft:basalt",
+    "minecraft:blackstone",
+    "minecraft:end_stone",
+    "wildupdate:mud",
+    { "id": "cavesandcliffs:deepslate", "required": false },
+    { "id": "cavesandcliffs:tuff", "required": false },
+    { "id": "cavesandcliffs:calcite", "required": false },
+    { "id": "cavesandcliffs:dripstone_block", "required": false },
+    { "id": "cavesandcliffs:moss_block", "required": false },
+    { "id": "cavesandcliffs:rooted_dirt", "required": false }
+  ]
+}

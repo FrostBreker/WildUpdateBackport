@@ -1,0 +1,84 @@
+package fr.frostbreker.wildupdate.item;
+
+import fr.frostbreker.wildupdate.entity.WildBoatEntity;
+import fr.frostbreker.wildupdate.entity.WildChestBoatEntity;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.function.Predicate;
+
+public class WildBoatItem extends WildSimpleItem {
+    private static final Predicate<Entity> ENTITY_PREDICATE = EntitySelector.NO_SPECTATORS.and(Entity::isPickable);
+    private final String woodType;
+    private final boolean hasChest;
+
+    public WildBoatItem(boolean hasChest, String woodType, Properties properties, String featureId) {
+        super(properties, featureId);
+        this.hasChest = hasChest;
+        this.woodType = woodType;
+    }
+
+    public String getWoodType() {
+        return woodType;
+    }
+
+    public boolean hasChest() {
+        return hasChest;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        HitResult hitResult = getPlayerPOVHitResult(level, player, ClipContext.Fluid.ANY);
+        if (hitResult.getType() == HitResult.Type.MISS) {
+            return InteractionResultHolder.pass(stack);
+        }
+        Vec3 viewVec = player.getViewVector(1.0F);
+        List<Entity> entities = level.getEntities(player, player.getBoundingBox().expandTowards(viewVec.scale(5.0D)).inflate(1.0D), ENTITY_PREDICATE);
+        if (!entities.isEmpty()) {
+            Vec3 eyePos = player.getEyePosition();
+            for (Entity entity : entities) {
+                AABB aabb = entity.getBoundingBox().inflate(entity.getPickRadius());
+                if (aabb.contains(eyePos)) {
+                    return InteractionResultHolder.pass(stack);
+                }
+            }
+        }
+        if (hitResult.getType() == HitResult.Type.BLOCK) {
+            WildBoatEntity boat = createBoat(level, hitResult.getLocation());
+            boat.setWildWoodType(this.woodType);
+            boat.setYRot(player.getYRot());
+            if (!level.noCollision(boat, boat.getBoundingBox())) {
+                return InteractionResultHolder.fail(stack);
+            }
+            if (!level.isClientSide) {
+                level.addFreshEntity(boat);
+                level.gameEvent(player, GameEvent.ENTITY_PLACE, new net.minecraft.core.BlockPos(hitResult.getLocation()));
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+            }
+            player.awardStat(Stats.ITEM_USED.get(this));
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
+        return InteractionResultHolder.pass(stack);
+    }
+
+    private WildBoatEntity createBoat(Level level, Vec3 loc) {
+        return this.hasChest
+                ? new WildChestBoatEntity(level, loc.x, loc.y, loc.z)
+                : new WildBoatEntity(level, loc.x, loc.y, loc.z);
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "block/half_slab",
+  "textures": {
+    "bottom": "wildupdate:block/mangrove_planks",
+    "side": "wildupdate:block/mangrove_planks",
+    "top": "wildupdate:block/mangrove_planks"
+  }
+}

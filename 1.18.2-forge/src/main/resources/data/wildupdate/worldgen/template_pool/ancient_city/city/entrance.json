@@ -1,0 +1,60 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city/entrance/entrance_connector",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city/entrance/entrance_path_1",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city/entrance/entrance_path_2",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city/entrance/entrance_path_3",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city/entrance/entrance_path_4",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city/entrance/entrance_path_5",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty",
+  "name": "wildupdate:ancient_city/city/entrance"
+}

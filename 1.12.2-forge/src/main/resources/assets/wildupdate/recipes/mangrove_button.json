@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "conditions": [
+    {
+      "type": "wildupdate:feature_enabled",
+      "feature": "wildupdate:mangrove_swamp"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "wildupdate:mangrove_planks"
+    }
+  ],
+  "result": {
+    "item": "wildupdate:mangrove_button"
+  }
+}

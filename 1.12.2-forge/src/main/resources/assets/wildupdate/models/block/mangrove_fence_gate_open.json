@@ -1,0 +1,6 @@
+{
+  "parent": "block/fence_gate_open",
+  "textures": {
+    "texture": "wildupdate:block/mangrove_planks"
+  }
+}

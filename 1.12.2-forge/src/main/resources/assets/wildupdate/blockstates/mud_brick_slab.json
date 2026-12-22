@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom": {
+      "model": "wildupdate:mud_brick_slab"
+    },
+    "half=top": {
+      "model": "wildupdate:mud_brick_slab_top"
+    }
+  }
+}

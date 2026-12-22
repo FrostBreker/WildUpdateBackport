@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "wildupdate:feature_enabled",
+      "feature": "wildupdate:mangrove_swamp"
+    }
+  ],
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "wildupdate:stripped_mangrove_log"
+    }
+  },
+  "result": {
+    "count": 3,
+    "item": "wildupdate:stripped_mangrove_wood"
+  }
+}

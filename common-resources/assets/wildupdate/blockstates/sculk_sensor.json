@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "sculk_sensor_phase=active": {
+      "model": "wildupdate:block/sculk_sensor_active"
+    },
+    "sculk_sensor_phase=cooldown": {
+      "model": "wildupdate:block/sculk_sensor_inactive"
+    },
+    "sculk_sensor_phase=inactive": {
+      "model": "wildupdate:block/sculk_sensor_inactive"
+    }
+  }
+}

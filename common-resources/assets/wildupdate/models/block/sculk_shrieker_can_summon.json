@@ -1,0 +1,10 @@
+{
+  "parent": "wildupdate:block/template_sculk_shrieker",
+  "textures": {
+    "bottom": "wildupdate:block/sculk_shrieker_bottom",
+    "inner_top": "wildupdate:block/sculk_shrieker_can_summon_inner_top",
+    "particle": "wildupdate:block/sculk_shrieker_bottom",
+    "side": "wildupdate:block/sculk_shrieker_side",
+    "top": "wildupdate:block/sculk_shrieker_top"
+  }
+}

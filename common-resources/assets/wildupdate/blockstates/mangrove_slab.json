@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "wildupdate:block/mangrove_slab"
+    },
+    "type=double": {
+      "model": "wildupdate:block/mangrove_planks"
+    },
+    "type=top": {
+      "model": "wildupdate:block/mangrove_slab_top"
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "elements": [
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/bottom_1",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/bottom_2",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/bottom_left_corner",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/bottom_right_corner_1",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/bottom_right_corner_2",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/left",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/right",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/top",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/top_right_corner",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    },
+    {
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wildupdate:ancient_city/city_center/walls/top_left_corner",
+        "processors": "wildupdate:ancient_city_generic_degradation",
+        "projection": "rigid"
+      },
+      "weight": 1
+    }
+  ],
+  "fallback": "minecraft:empty",
+  "name": "wildupdate:ancient_city/city_center/walls"
+}

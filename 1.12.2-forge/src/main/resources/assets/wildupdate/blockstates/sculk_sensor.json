@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "wildupdate:sculk_sensor_inactive"
+    },
+    "active=true": {
+      "model": "wildupdate:sculk_sensor_active"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_column",
+  "textures": {
+    "end": "wildupdate:block/verdant_froglight_top",
+    "side": "wildupdate:block/verdant_froglight_side"
+  }
+}

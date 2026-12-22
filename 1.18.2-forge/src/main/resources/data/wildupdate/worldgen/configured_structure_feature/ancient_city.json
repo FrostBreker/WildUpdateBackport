@@ -1,0 +1,10 @@
+{
+  "type": "wildupdate:ancient_city",
+  "config": {
+    "start_pool": "wildupdate:ancient_city/city_center",
+    "size": 7
+  },
+  "biomes": "#wildupdate:has_structure/ancient_city",
+  "adapt_noise": false,
+  "spawn_overrides": {}
+}

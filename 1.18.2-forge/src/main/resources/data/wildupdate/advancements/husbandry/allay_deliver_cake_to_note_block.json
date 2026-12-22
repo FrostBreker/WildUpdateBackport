@@ -1,0 +1,17 @@
+{
+  "parent": "wildupdate:husbandry/allay_deliver_item_to_player",
+  "display": {
+    "icon": { "item": "minecraft:note_block" },
+    "title": { "translate": "advancements.husbandry.allay_deliver_cake_to_note_block.title" },
+    "description": { "translate": "advancements.husbandry.allay_deliver_cake_to_note_block.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": true
+  },
+  "criteria": {
+    "allay_deliver_cake": {
+      "trigger": "wildupdate:allay_deliver_cake_to_note_block"
+    }
+  }
+}

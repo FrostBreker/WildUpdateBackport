@@ -1,0 +1,23 @@
+{
+  "parent": "wildupdate:husbandry/tadpole_in_a_bucket",
+  "display": {
+    "icon": { "item": "wildupdate:verdant_froglight" },
+    "title": { "translate": "advancements.husbandry.froglights.title" },
+    "description": { "translate": "advancements.husbandry.froglights.description" },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "froglights": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          { "item": "wildupdate:ochre_froglight" },
+          { "item": "wildupdate:verdant_froglight" },
+          { "item": "wildupdate:pearlescent_froglight" }
+        ]
+      }
+    }
+  }
+}

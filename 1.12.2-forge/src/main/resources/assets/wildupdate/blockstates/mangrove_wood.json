@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "wildupdate:mangrove_wood"
+    },
+    "axis=z": {
+      "model": "wildupdate:mangrove_wood",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "wildupdate:mangrove_wood",
+      "x": 90,
+      "y": 90
+    },
+    "normal": {
+      "model": "wildupdate:mangrove_wood"
+    }
+  }
+}

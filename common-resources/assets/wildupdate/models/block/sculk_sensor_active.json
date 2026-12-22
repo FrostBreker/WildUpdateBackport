@@ -1,0 +1,6 @@
+{
+    "parent": "wildupdate:block/sculk_sensor",
+    "textures": {
+        "tendrils": "wildupdate:block/sculk_sensor_tendril_active"
+    }
+}

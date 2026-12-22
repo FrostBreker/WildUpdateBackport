@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "conditions": [
+    {
+      "type": "wildupdate:feature_enabled",
+      "feature": "wildupdate:mangrove_swamp"
+    }
+  ],
+  "ingredients": [
+    [
+      {
+        "item": "wildupdate:mangrove_log"
+      },
+      {
+        "item": "wildupdate:stripped_mangrove_log"
+      },
+      {
+        "item": "wildupdate:mangrove_wood"
+      },
+      {
+        "item": "wildupdate:stripped_mangrove_wood"
+      }
+    ]
+  ],
+  "result": {
+    "count": 4,
+    "item": "wildupdate:mangrove_planks"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:husbandry/root",
+  "display": {
+    "icon": { "item": "minecraft:cookie" },
+    "title": { "translate": "advancements.husbandry.allay_deliver_item_to_player.title" },
+    "description": { "translate": "advancements.husbandry.allay_deliver_item_to_player.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "allay_deliver_item_to_player": { "trigger": "wildupdate:allay_deliver_item_to_player" }
+  }
+}

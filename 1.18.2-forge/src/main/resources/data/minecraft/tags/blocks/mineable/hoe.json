@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "wildupdate:mangrove_leaves",
+    "wildupdate:sculk",
+    "wildupdate:sculk_catalyst",
+    "wildupdate:sculk_shrieker",
+    "wildupdate:sculk_vein"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "wildupdate:mud_brick_slab",
+    "wildupdate:mud_brick_stairs",
+    "wildupdate:mud_brick_wall",
+    "wildupdate:mud_bricks",
+    "wildupdate:packed_mud"
+  ]
+}

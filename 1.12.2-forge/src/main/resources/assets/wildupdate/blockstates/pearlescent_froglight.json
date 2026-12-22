@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "wildupdate:pearlescent_froglight"
+    },
+    "axis=z": {
+      "model": "wildupdate:pearlescent_froglight",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "wildupdate:pearlescent_froglight",
+      "x": 90,
+      "y": 90
+    },
+    "normal": {
+      "model": "wildupdate:pearlescent_froglight"
+    }
+  }
+}

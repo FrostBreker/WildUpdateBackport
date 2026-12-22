@@ -1,0 +1,12 @@
+{
+  "values": [
+    "wildupdate:oak_chest_boat",
+    "wildupdate:spruce_chest_boat",
+    "wildupdate:birch_chest_boat",
+    "wildupdate:jungle_chest_boat",
+    "wildupdate:acacia_chest_boat",
+    "wildupdate:dark_oak_chest_boat",
+    "wildupdate:mangrove_chest_boat"
+  ],
+  "replace": false
+}

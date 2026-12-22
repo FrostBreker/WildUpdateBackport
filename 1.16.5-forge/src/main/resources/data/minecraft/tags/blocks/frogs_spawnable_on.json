@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:grass_block",
+    "wildupdate:mud",
+    "wildupdate:mangrove_roots",
+    "wildupdate:muddy_mangrove_roots"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minecraft:compass",
+    "wildupdate:recovery_compass"
+  ],
+  "replace": false
+}

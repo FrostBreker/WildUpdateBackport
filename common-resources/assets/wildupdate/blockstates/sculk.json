@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "wildupdate:block/sculk"
+      },
+      {
+        "model": "wildupdate:block/sculk_mirrored"
+      },
+      {
+        "model": "wildupdate:block/sculk",
+        "y": 180
+      },
+      {
+        "model": "wildupdate:block/sculk_mirrored",
+        "y": 180
+      }
+    ]
+  }
+}
