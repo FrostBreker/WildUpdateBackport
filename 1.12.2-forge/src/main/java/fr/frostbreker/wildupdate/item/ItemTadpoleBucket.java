@@ -1,47 +1,78 @@
 package fr.frostbreker.wildupdate.item;
 
 import fr.frostbreker.wildupdate.entity.EntityTadpole;
+import fr.frostbreker.wildupdate.init.ModCreativeTabs;
 import fr.frostbreker.wildupdate.init.ModSounds;
-import net.minecraft.creativetab.CreativeTabs;
+import javax.annotation.Nullable;
+import net.minecraft.block.BlockDispenser;
+import net.minecraft.dispenser.BehaviorDefaultDispenseItem;
+import net.minecraft.dispenser.IBlockSource;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
-import net.minecraft.item.Item;
+import net.minecraft.item.ItemBucket;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-public class ItemTadpoleBucket extends Item {
+/** Places its water like a water bucket, with the tadpole in it. */
+public class ItemTadpoleBucket extends ItemBucket {
+    /** The place where the water of the current click went. The client and the server click in threads of their own. */
+    private static final ThreadLocal<BlockPos> PLACED = new ThreadLocal<>();
+
     public ItemTadpoleBucket() {
-        this.setMaxStackSize(1);
-        this.setCreativeTab(fr.frostbreker.wildupdate.init.ModCreativeTabs.WILD_UPDATE_TAB);
+        super(Blocks.FLOWING_WATER);
+        this.setContainerItem(Items.BUCKET);
+        this.setCreativeTab(ModCreativeTabs.WILD_UPDATE_TAB);
     }
 
     @Override
-    public EnumActionResult onItemUse(EntityPlayer player, World worldIn, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ) {
-        BlockPos target = pos.offset(facing);
-        if (!worldIn.isRemote) {
-            if (worldIn.isAirBlock(target)) {
-                worldIn.setBlockState(target, Blocks.FLOWING_WATER.getDefaultState(), 3);
-            }
-            EntityTadpole tadpole = new EntityTadpole(worldIn);
-            ItemStack stack = player.getHeldItem(hand);
-            if (stack.hasTagCompound() && stack.getTagCompound().hasKey("Age")) {
-                tadpole.setAge(stack.getTagCompound().getInteger("Age"));
-            }
-            if (stack.hasDisplayName()) tadpole.setCustomNameTag(stack.getDisplayName());
-            tadpole.setPosition(target.getX() + 0.5D, target.getY() + 0.1D, target.getZ() + 0.5D);
-            tadpole.enablePersistence();
-            worldIn.spawnEntity(tadpole);
-            worldIn.playSound(null, target, ModSounds.BUCKET_EMPTY_TADPOLE, SoundCategory.NEUTRAL, 1.0F, 1.0F);
-            if (!player.capabilities.isCreativeMode) {
-                player.setHeldItem(hand, new ItemStack(Items.BUCKET));
-            }
+    public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
+        ItemStack bucket = player.getHeldItem(hand).copy();
+        PLACED.remove();
+        ActionResult<ItemStack> result = super.onItemRightClick(world, player, hand);
+        if (result.getType() == EnumActionResult.SUCCESS && PLACED.get() != null) {
+            release(world, PLACED.get(), bucket);
         }
-        return EnumActionResult.SUCCESS;
+        PLACED.remove();
+        return result;
+    }
+
+    private static void release(World world, BlockPos pos, ItemStack bucket) {
+        if (!world.isRemote) {
+            EntityTadpole tadpole = new EntityTadpole(world);
+            tadpole.setLocationAndAngles(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, world.rand.nextFloat() * 360.0F, 0.0F);
+            tadpole.loadFromBucket(bucket);
+            world.spawnEntity(tadpole);
+        }
+    }
+
+    @Override
+    public boolean tryPlaceContainedLiquid(@Nullable EntityPlayer player, World world, BlockPos pos) {
+        if (!super.tryPlaceContainedLiquid(player, world, pos)) {
+            return false;
+        }
+        world.playSound(player, pos, ModSounds.BUCKET_EMPTY_TADPOLE, SoundCategory.NEUTRAL, 1.0F, 1.0F);
+        PLACED.set(pos.toImmutable());
+        return true;
+    }
+
+    /** A dispenser empties the bucket in front of it. */
+    public static final class Dispense extends BehaviorDefaultDispenseItem {
+        private final BehaviorDefaultDispenseItem drop = new BehaviorDefaultDispenseItem();
+
+        @Override
+        protected ItemStack dispenseStack(IBlockSource source, ItemStack stack) {
+            BlockPos pos = source.getBlockPos().offset(source.getBlockState().getValue(BlockDispenser.FACING));
+            if (!((ItemTadpoleBucket) stack.getItem()).tryPlaceContainedLiquid(null, source.getWorld(), pos)) {
+                return this.drop.dispense(source, stack);
+            }
+            release(source.getWorld(), pos, stack);
+            return new ItemStack(Items.BUCKET);
+        }
     }
 }

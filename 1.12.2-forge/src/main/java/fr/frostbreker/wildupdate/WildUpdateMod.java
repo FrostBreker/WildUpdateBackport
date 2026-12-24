@@ -1,24 +1,30 @@
 package fr.frostbreker.wildupdate;
 
 import fr.frostbreker.frostbackport.api.BackportCapabilities;
-import fr.frostbreker.wildupdate.block.BlockMangrovePropagule;
-import fr.frostbreker.wildupdate.block.BlockSculkShrieker;
-import fr.frostbreker.wildupdate.block.TileEntitySculkSensor;
 import fr.frostbreker.wildupdate.command.CommandWildUpdate;
 import fr.frostbreker.wildupdate.entity.EntityWarden;
 import fr.frostbreker.wildupdate.event.WildBlockEvents;
 import fr.frostbreker.wildupdate.event.WildEntityEvents;
+import fr.frostbreker.wildupdate.event.WildGoatEvents;
 import fr.frostbreker.wildupdate.event.WildPlayerEvents;
 import fr.frostbreker.wildupdate.event.WildSculkEvents;
 import fr.frostbreker.wildupdate.init.ModEntities;
+import fr.frostbreker.wildupdate.init.ModItems;
+import fr.frostbreker.wildupdate.item.ItemTadpoleBucket;
 import fr.frostbreker.wildupdate.network.WildNetwork;
 import fr.frostbreker.wildupdate.proxy.CommonProxy;
 import fr.frostbreker.wildupdate.sculk.WardenSpawnTracker;
+import fr.frostbreker.wildupdate.tileentity.TileSculkCatalyst;
+import fr.frostbreker.wildupdate.tileentity.TileSculkSensor;
+import fr.frostbreker.wildupdate.tileentity.TileSculkShrieker;
 import fr.frostbreker.wildupdate.world.WildWorldGenerator;
-import fr.frostbreker.wildupdate.world.WorldGenMangroveTree;
-import net.minecraft.entity.Entity;
+import fr.frostbreker.wildupdate.world.structure.MansionAllays;
+import net.minecraft.block.BlockDispenser;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
+import fr.frostbreker.wildupdate.block.MangroveSign;
+import fr.frostbreker.wildupdate.init.ModBlocks;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.storage.loot.LootTableList;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
@@ -42,6 +48,7 @@ public class WildUpdateMod {
     public static final String VERSION = "1.0.0-1.12.2";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 
+    public static final String RULE_DO_WARDEN_SPAWNING = "doWardenSpawning";
     public static final String FEATURE_WARDEN = "wildupdate:warden";
     public static final String FEATURE_ALLAY = "wildupdate:allay";
     public static final String FEATURE_FROG = "wildupdate:frog";
@@ -71,7 +78,10 @@ public class WildUpdateMod {
 
         WildNetwork.register();
         ModEntities.register();
-        GameRegistry.registerTileEntity(TileEntitySculkSensor.class, id("sculk_sensor"));
+        GameRegistry.registerTileEntity(TileSculkSensor.class, id("sculk_sensor"));
+        GameRegistry.registerTileEntity(TileSculkShrieker.class, id("sculk_shrieker"));
+        GameRegistry.registerTileEntity(MangroveSign.Tile.class, id("sign"));
+        GameRegistry.registerTileEntity(TileSculkCatalyst.class, id("sculk_catalyst"));
         proxy.preInit(event);
     }
 
@@ -81,11 +91,16 @@ public class WildUpdateMod {
         MinecraftForge.EVENT_BUS.register(new WildPlayerEvents());
         MinecraftForge.EVENT_BUS.register(new WildEntityEvents());
         MinecraftForge.EVENT_BUS.register(new WildSculkEvents());
-        BlockSculkShrieker.WARDEN_SUMMONER = EntityWarden::trySummonWarden;
+        MinecraftForge.EVENT_BUS.register(new WildGoatEvents());
         WardenSpawnTracker.WARDEN_CHECK = e -> e instanceof EntityWarden;
-        WildSculkEvents.WARDEN_VIBRATION_HOOK = (w, args) -> EntityWarden.notifyNearbyWardens(w, (BlockPos) args[0], (Entity) args[1]);
-        BlockMangrovePropagule.TREE_GROWER = (w, p) -> WorldGenMangroveTree.generate(w, p, w.rand, w.rand.nextFloat() < 0.85F);
+        MinecraftForge.TERRAIN_GEN_BUS.register(new WildWorldGenerator.DryDeepDark());
+        MinecraftForge.TERRAIN_GEN_BUS.register(new MansionAllays());
+        ModBlocks.registerWood();
+        WildBlockEvents.registerWaterBottleBehaviour();
+        LootTableList.register(id("chests/ancient_city"));
+        LootTableList.register(id("chests/ancient_city_ice_box"));
         GameRegistry.registerWorldGenerator(new WildWorldGenerator(), 10);
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(ModItems.TADPOLE_BUCKET, new ItemTadpoleBucket.Dispense());
         proxy.init(event);
     }
 
@@ -96,6 +111,10 @@ public class WildUpdateMod {
 
     @Mod.EventHandler
     public void onServerStarting(FMLServerStartingEvent event) {
+        GameRules rules = event.getServer().getWorld(0).getGameRules();
+        if (!rules.hasRule(RULE_DO_WARDEN_SPAWNING)) {
+            rules.addGameRule(RULE_DO_WARDEN_SPAWNING, "true", GameRules.ValueType.BOOLEAN_VALUE);
+        }
         event.registerServerCommand(new CommandWildUpdate());
     }
 

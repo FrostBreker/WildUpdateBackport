@@ -1,5 +1,10 @@
 package fr.frostbreker.wildupdate.entity;
 
+import net.minecraft.item.ItemStack;
+import net.minecraft.init.Blocks;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.block.BlockPlanks;
+import fr.frostbreker.wildupdate.init.ModBlocks;
 import fr.frostbreker.wildupdate.init.ModItems;
 import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.item.Item;
@@ -33,6 +38,24 @@ public class EntityWildBoat extends EntityBoat {
 
     public void setWildWoodType(String type) {
         this.dataManager.set(WOOD_TYPE, type != null ? type : "mangrove");
+    }
+
+    /** A boat broken by a fall leaves planks of its own wood. */
+    @Override
+    public EntityItem entityDropItem(ItemStack stack, float offsetY) {
+        if (stack.getItem() == Item.getItemFromBlock(Blocks.PLANKS)) {
+            stack = this.getPlanks(stack.getCount());
+        }
+        return super.entityDropItem(stack, offsetY);
+    }
+
+    private ItemStack getPlanks(int count) {
+        for (BlockPlanks.EnumType type : BlockPlanks.EnumType.values()) {
+            if (type.getName().equals(this.getWildWoodType())) {
+                return new ItemStack(Blocks.PLANKS, count, type.getMetadata());
+            }
+        }
+        return new ItemStack(ModBlocks.MANGROVE_PLANKS, count);
     }
 
     @Override

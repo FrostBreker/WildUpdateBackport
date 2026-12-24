@@ -1,0 +1,387 @@
+{
+  "pools": [
+    {
+      "name": "main",
+      "rolls": {
+        "min": 5.0,
+        "max": 10.0
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:golden_apple",
+          "weight": 1,
+          "entryName": "minecraft:golden_apple",
+          "functions": [
+            {
+              "function": "set_data",
+              "data": 1
+            },
+            {
+              "count": {
+                "min": 1.0,
+                "max": 2.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "cavesandcliffs:music_disc_otherside",
+          "weight": 1,
+          "entryName": "cavesandcliffs:music_disc_otherside"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:compass",
+          "weight": 2,
+          "entryName": "minecraft:compass",
+          "functions": [
+            {
+              "count": 1.0,
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "wildupdate:sculk_catalyst",
+          "weight": 2,
+          "entryName": "wildupdate:sculk_catalyst",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 2.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:name_tag",
+          "weight": 2,
+          "entryName": "minecraft:name_tag"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_hoe",
+          "weight": 2,
+          "entryName": "minecraft:diamond_hoe",
+          "functions": [
+            {
+              "count": 1.0,
+              "function": "set_count"
+            },
+            {
+              "damage": {
+                "min": 0.8,
+                "max": 1.0
+              },
+              "function": "set_damage"
+            },
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 30.0,
+                "max": 50.0
+              },
+              "treasure": true
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:lead",
+          "weight": 2,
+          "entryName": "minecraft:lead",
+          "functions": [
+            {
+              "count": 1.0,
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_horse_armor",
+          "weight": 2,
+          "entryName": "minecraft:diamond_horse_armor",
+          "functions": [
+            {
+              "count": 1.0,
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:saddle",
+          "weight": 2,
+          "entryName": "minecraft:saddle",
+          "functions": [
+            {
+              "count": 1.0,
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:record_13",
+          "weight": 2,
+          "entryName": "minecraft:record_13"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:record_cat",
+          "weight": 2,
+          "entryName": "minecraft:record_cat"
+        },
+        {
+          "type": "item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 2,
+          "entryName": "minecraft:diamond_leggings",
+          "functions": [
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 30.0,
+                "max": 50.0
+              },
+              "treasure": true
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:book",
+          "weight": 3,
+          "entryName": "minecraft:book",
+          "functions": [
+            {
+              "enchantments": [
+                "wildupdate:swift_sneak"
+              ],
+              "function": "enchant_randomly"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "wildupdate:sculk",
+          "weight": 3,
+          "entryName": "wildupdate:sculk",
+          "functions": [
+            {
+              "count": {
+                "min": 4.0,
+                "max": 10.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "wildupdate:sculk_sensor",
+          "weight": 3,
+          "entryName": "wildupdate:sculk_sensor",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 3.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "cavesandcliffs:candle",
+          "weight": 3,
+          "entryName": "cavesandcliffs:candle",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 4.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "cavesandcliffs:amethyst_shard",
+          "weight": 3,
+          "entryName": "cavesandcliffs:amethyst_shard",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 15.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:experience_bottle",
+          "weight": 3,
+          "entryName": "minecraft:experience_bottle",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 3.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "cavesandcliffs:glow_berries",
+          "weight": 3,
+          "entryName": "cavesandcliffs:glow_berries",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 15.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:iron_leggings",
+          "weight": 3,
+          "entryName": "minecraft:iron_leggings",
+          "functions": [
+            {
+              "function": "enchant_with_levels",
+              "levels": {
+                "min": 20.0,
+                "max": 39.0
+              },
+              "treasure": true
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "wildupdate:echo_shard",
+          "weight": 4,
+          "entryName": "wildupdate:echo_shard",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 3.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "wildupdate:disc_fragment_5",
+          "weight": 4,
+          "entryName": "wildupdate:disc_fragment_5",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 3.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:potion",
+          "weight": 5,
+          "entryName": "minecraft:potion",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 3.0
+              },
+              "function": "set_count"
+            },
+            {
+              "function": "set_nbt",
+              "tag": "{Potion:\"minecraft:strong_regeneration\"}"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:book",
+          "weight": 5,
+          "entryName": "minecraft:book#23",
+          "functions": [
+            {
+              "function": "enchant_randomly"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:book",
+          "weight": 5,
+          "entryName": "minecraft:book#24",
+          "functions": [
+            {
+              "count": {
+                "min": 3.0,
+                "max": 10.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:bone",
+          "weight": 5,
+          "entryName": "minecraft:bone",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 15.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:coal",
+          "weight": 7,
+          "entryName": "minecraft:coal",
+          "functions": [
+            {
+              "count": {
+                "min": 6.0,
+                "max": 15.0
+              },
+              "function": "set_count"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

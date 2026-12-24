@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "conditions": [
+    {
+      "type": "wildupdate:feature_enabled",
+      "feature": "wildupdate:mangrove_swamp"
+    }
+  ],
+  "pattern": [
+    "###",
+    "###",
+    " X "
+  ],
+  "key": {
+    "#": {
+      "item": "wildupdate:mangrove_planks"
+    },
+    "X": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "count": 3,
+    "item": "wildupdate:mangrove_sign"
+  }
+}

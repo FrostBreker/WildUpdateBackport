@@ -2,11 +2,13 @@ package fr.frostbreker.wildupdate.block;
 
 import fr.frostbreker.wildupdate.entity.EntityTadpole;
 import fr.frostbreker.wildupdate.init.ModSounds;
+import fr.frostbreker.wildupdate.world.GenWorld;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.init.Blocks;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityFallingBlock;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.util.BlockRenderLayer;
@@ -65,7 +67,19 @@ public class BlockFrogspawn extends Block {
 
     @Override
     public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
-        return worldIn.getBlockState(pos.down()).getMaterial() == Material.WATER && worldIn.isAirBlock(pos);
+        return canStay(worldIn, pos) && worldIn.isAirBlock(pos);
+    }
+
+    /** It floats on still water only. */
+    private static boolean canStay(World world, BlockPos pos) {
+        return GenWorld.isWaterSource(world.getBlockState(pos.down()));
+    }
+
+    @Override
+    public void onEntityCollision(World worldIn, BlockPos pos, IBlockState state, Entity entityIn) {
+        if (entityIn instanceof EntityFallingBlock && !worldIn.isRemote) {
+            worldIn.destroyBlock(pos, false);
+        }
     }
 
     @Override
@@ -76,14 +90,18 @@ public class BlockFrogspawn extends Block {
 
     @Override
     public void neighborChanged(IBlockState state, World worldIn, BlockPos pos, Block blockIn, BlockPos fromPos) {
-        if (worldIn.getBlockState(pos.down()).getMaterial() != Material.WATER) {
-            worldIn.setBlockToAir(pos);
+        if (!canStay(worldIn, pos)) {
+            worldIn.destroyBlock(pos, false);
         }
     }
 
     @Override
     public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
         if (!worldIn.isRemote) {
+            if (!canStay(worldIn, pos)) {
+                worldIn.destroyBlock(pos, false);
+                return;
+            }
             worldIn.setBlockToAir(pos);
             worldIn.playSound(null, pos, ModSounds.FROGSPAWN_HATCH, SoundCategory.BLOCKS, 1.0F, 1.0F);
             int count = 2 + rand.nextInt(4);

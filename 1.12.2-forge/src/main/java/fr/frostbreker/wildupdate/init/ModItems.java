@@ -1,7 +1,9 @@
 package fr.frostbreker.wildupdate.init;
 
 import fr.frostbreker.wildupdate.WildUpdateMod;
+import fr.frostbreker.wildupdate.block.MangroveSign;
 import fr.frostbreker.wildupdate.item.ItemRecoveryCompass;
+import fr.frostbreker.wildupdate.item.ItemGoatHorn;
 import fr.frostbreker.wildupdate.item.ItemTadpoleBucket;
 import fr.frostbreker.wildupdate.item.ItemWildBoat;
 import fr.frostbreker.wildupdate.item.ItemWildRecord;
@@ -37,6 +39,8 @@ public final class ModItems {
     public static Item DARK_OAK_CHEST_BOAT;
     public static Item MANGROVE_CHEST_BOAT;
     public static Item TADPOLE_BUCKET;
+    public static Item GOAT_HORN;
+    public static Item MANGROVE_SIGN;
 
     private static boolean initialized = false;
 
@@ -44,8 +48,8 @@ public final class ModItems {
         if (initialized) return;
         initialized = true;
 
-        ECHO_SHARD = reg("echo_shard", new Item().setCreativeTab(fr.frostbreker.wildupdate.init.ModCreativeTabs.WILD_UPDATE_TAB));
-        DISC_FRAGMENT_5 = reg("disc_fragment_5", new Item().setCreativeTab(fr.frostbreker.wildupdate.init.ModCreativeTabs.WILD_UPDATE_TAB));
+        ECHO_SHARD = reg("echo_shard", new Item().setCreativeTab(ModCreativeTabs.WILD_UPDATE_TAB));
+        DISC_FRAGMENT_5 = reg("disc_fragment_5", new Item().setCreativeTab(ModCreativeTabs.WILD_UPDATE_TAB));
         MUSIC_DISC_5 = reg("music_disc_5", new ItemWildRecord("5", ModSounds.MUSIC_DISC_5));
         RECOVERY_COMPASS = reg("recovery_compass", new ItemRecoveryCompass());
 
@@ -58,6 +62,9 @@ public final class ModItems {
         DARK_OAK_CHEST_BOAT = reg("dark_oak_chest_boat", new ItemWildBoat(true, "dark_oak"));
         MANGROVE_CHEST_BOAT = reg("mangrove_chest_boat", new ItemWildBoat(true, "mangrove"));
         TADPOLE_BUCKET = reg("tadpole_bucket", new ItemTadpoleBucket());
+        ModBlocks.init();
+        MANGROVE_SIGN = reg("mangrove_sign", new MangroveSign.SignItem(ModBlocks.MANGROVE_SIGN, ModBlocks.MANGROVE_WALL_SIGN));
+        GOAT_HORN = reg("goat_horn", new ItemGoatHorn());
     }
 
     public static Item reg(String name, Item item) {

@@ -1,5 +1,9 @@
 package fr.frostbreker.wildupdate.block;
 
+import fr.frostbreker.wildupdate.world.feature.MangroveTree;
+import fr.frostbreker.wildupdate.world.GenWorld;
+import net.minecraftforge.event.terraingen.TerrainGen;
+import net.minecraft.block.Block;
 import fr.frostbreker.wildupdate.init.ModBlocks;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.IGrowable;
@@ -16,15 +20,13 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
 import java.util.Random;
-import java.util.function.BiConsumer;
 
 public class BlockMangrovePropagule extends BlockBush implements IGrowable {
     public static final PropertyInteger AGE = PropertyInteger.create("age", 0, 4);
     public static final PropertyBool HANGING = PropertyBool.create("hanging");
     private static final AxisAlignedBB SHAPE = new AxisAlignedBB(0.25D, 0.0D, 0.25D, 0.75D, 0.75D, 0.75D);
 
-    /** Wired in Phase F to grow a Mangrove tree. */
-    public static BiConsumer<World, BlockPos> TREE_GROWER = (w, p) -> {};
+    private static final float BONE_MEAL_CHANCE = 0.45F;
 
     public BlockMangrovePropagule() {
         this.setSoundType(SoundType.PLANT);
@@ -54,9 +56,45 @@ public class BlockMangrovePropagule extends BlockBush implements IGrowable {
         return SHAPE;
     }
 
+    public static IBlockState hanging(int age) {
+        return ModBlocks.MANGROVE_PROPAGULE.getDefaultState().withProperty(HANGING, true).withProperty(AGE, age);
+    }
+
+    public static boolean canLiveOn(IBlockState soil) {
+        Block block = soil.getBlock();
+        return block == Blocks.GRASS || block == Blocks.DIRT || block == Blocks.FARMLAND || block == Blocks.CLAY || block == ModBlocks.MUD
+                || block == ModBlocks.MUDDY_MANGROVE_ROOTS;
+    }
+
     @Override
     protected boolean canSustainBush(IBlockState state) {
-        return super.canSustainBush(state) || state.getBlock() == ModBlocks.MUD || state.getBlock() == Blocks.CLAY;
+        return canLiveOn(state);
+    }
+
+    /** A planted propagule first gets ready, then becomes a tree. The age of a planted one is 0 or 1. */
+    private void growTree(World world, BlockPos pos, IBlockState state, Random random) {
+        if (state.getValue(AGE) == 0) {
+            world.setBlockState(pos, state.withProperty(AGE, 1), 4);
+            return;
+        }
+        if (!TerrainGen.saplingGrowTree(world, random, pos)) {
+            return;
+        }
+        world.setBlockState(pos, Blocks.AIR.getDefaultState(), 4);
+        if (!MangroveTree.grow(GenWorld.live(world), random, pos)) {
+            world.setBlockState(pos, state, 4);
+        }
+    }
+
+    /** One that is not ripe gives nothing. */
+    @Override
+    public int quantityDropped(IBlockState state, int fortune, Random random) {
+        return state.getValue(HANGING) && state.getValue(AGE) < 4 ? 0 : 1;
+    }
+
+    @Override
+    public int damageDropped(IBlockState state) {
+        return 0;
     }
 
     @Override
@@ -73,11 +111,11 @@ public class BlockMangrovePropagule extends BlockBush implements IGrowable {
             super.updateTick(worldIn, pos, state, rand);
             if (state.getValue(HANGING)) {
                 int age = state.getValue(AGE);
-                if (age < 4 && rand.nextInt(7) == 0) {
+                if (age < 4) {
                     worldIn.setBlockState(pos, state.withProperty(AGE, age + 1), 2);
                 }
             } else if (worldIn.getLightFromNeighbors(pos.up()) >= 9 && rand.nextInt(7) == 0) {
-                TREE_GROWER.accept(worldIn, pos);
+                this.growTree(worldIn, pos, state, rand);
             }
         }
     }
@@ -89,7 +127,7 @@ public class BlockMangrovePropagule extends BlockBush implements IGrowable {
 
     @Override
     public boolean canUseBonemeal(World worldIn, Random rand, BlockPos pos, IBlockState state) {
-        return true;
+        return state.getValue(HANGING) || rand.nextFloat() < BONE_MEAL_CHANCE;
     }
 
     @Override
@@ -100,7 +138,7 @@ public class BlockMangrovePropagule extends BlockBush implements IGrowable {
                 worldIn.setBlockState(pos, state.withProperty(AGE, age + 1), 2);
             }
         } else {
-            TREE_GROWER.accept(worldIn, pos);
+            this.growTree(worldIn, pos, state, rand);
         }
     }
 }

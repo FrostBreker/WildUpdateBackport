@@ -1,7 +1,62 @@
 {
-  "variants": {
-    "normal": {
-      "model": "wildupdate:sculk_vein"
+  "multipart": [
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "wildupdate:sculk_vein"
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "wildupdate:sculk_vein",
+        "y": 270,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "wildupdate:sculk_vein",
+        "y": 180,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "wildupdate:sculk_vein",
+        "y": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "wildupdate:sculk_vein",
+        "x": 90,
+        "uvlock": true
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "wildupdate:sculk_vein",
+        "x": 270,
+        "uvlock": true
+      }
     }
-  }
+  ]
 }

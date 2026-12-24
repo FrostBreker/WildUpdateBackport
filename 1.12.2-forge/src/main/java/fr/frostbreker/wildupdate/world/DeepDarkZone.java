@@ -1,13 +1,34 @@
 package fr.frostbreker.wildupdate.world;
 
+import fr.frostbreker.frostbackport.api.BackportCapabilities;
+import fr.frostbreker.wildupdate.WildUpdateMod;
+import fr.frostbreker.wildupdate.world.structure.AncientCity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+/**
+ * Where the Deep Dark is: about a quarter of the overworld outside the oceans, from height 4 to 31. The biomes of
+ * 1.12.2 have no height, so nothing is written in the world: the place only depends on its seed.
+ */
 public final class DeepDarkZone {
-    public static final int MIN_Y = 1;
-    public static final int MAX_Y = 20;
+    public static final int MIN_Y = 4;
+    public static final int MAX_Y = 31;
     private static final double SCALE = 1.0D / 256.0D;
     private static final double THRESHOLD = 0.35D;
 
-    public static boolean isDeepDark(long seed, int x, int y, int z) {
-        return y >= MIN_Y && y <= MAX_Y && isDeepDarkColumn(seed, x, z);
+    public static boolean isDeepDark(World world, BlockPos pos) {
+        return pos.getY() >= MIN_Y && pos.getY() <= MAX_Y && isDeepDark(world, pos.getX(), pos.getZ());
+    }
+
+    /** Whether the Deep Dark lies under this place. */
+    public static boolean isDeepDark(World world, int x, int z) {
+        return world.provider.getDimension() == 0 && BackportCapabilities.isFeatureEnabled(WildUpdateMod.FEATURE_DEEP_DARK)
+                && (isDeepDarkColumn(world.getSeed(), x, z) && !isOcean(world, x, z) || AncientCity.isNear(world, x, z));
+    }
+
+    /** Does not load the chunk. */
+    public static boolean isOcean(World world, int x, int z) {
+        return world.getBiomeProvider().getBiome(new BlockPos(x, 0, z)).getBaseHeight() <= -0.9F;
     }
 
     public static boolean isDeepDarkColumn(long seed, int x, int z) {

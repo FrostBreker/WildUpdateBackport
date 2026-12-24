@@ -13,6 +13,6 @@ public class RenderFrog extends RenderLiving<EntityFrog> {
 
     @Override
     protected ResourceLocation getEntityTexture(EntityFrog entity) {
-        return entity.getTexture();
+        return entity.getVariant().getTexture();
     }
 }

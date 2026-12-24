@@ -1,6 +1,8 @@
 package fr.frostbreker.wildupdate.block;
 
-import fr.frostbreker.wildupdate.init.ModBlocks;
+import net.minecraft.world.World;
+import net.minecraft.init.Items;
+import net.minecraft.block.IGrowable;
 import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.BlockPlanks;
 import net.minecraft.block.state.BlockStateContainer;
@@ -21,7 +23,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-public class BlockMangroveLeaves extends BlockLeaves {
+/** Bone meal hangs a propagule under the leaves. */
+public class BlockMangroveLeaves extends BlockLeaves implements IGrowable {
+    private static final float[] STICK_CHANCES = {0.02F, 0.022222223F, 0.025F, 0.033333335F, 0.1F};
+
     public BlockMangroveLeaves() {
         this.setDefaultState(this.blockState.getBaseState()
                 .withProperty(CHECK_DECAY, true)
@@ -32,7 +37,29 @@ public class BlockMangroveLeaves extends BlockLeaves {
 
     @Override
     public Item getItemDropped(IBlockState state, Random rand, int fortune) {
-        return Item.getItemFromBlock(ModBlocks.MANGROVE_PROPAGULE);
+        return Items.AIR;
+    }
+
+    @Override
+    public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
+        if (RANDOM.nextFloat() < STICK_CHANCES[Math.min(fortune, STICK_CHANCES.length - 1)]) {
+            drops.add(new ItemStack(Items.STICK, 1 + RANDOM.nextInt(2)));
+        }
+    }
+
+    @Override
+    public boolean canGrow(World world, BlockPos pos, IBlockState state, boolean isClient) {
+        return world.isAirBlock(pos.down());
+    }
+
+    @Override
+    public boolean canUseBonemeal(World world, Random random, BlockPos pos, IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public void grow(World world, Random random, BlockPos pos, IBlockState state) {
+        world.setBlockState(pos.down(), BlockMangrovePropagule.hanging(0), 2);
     }
 
     @Override

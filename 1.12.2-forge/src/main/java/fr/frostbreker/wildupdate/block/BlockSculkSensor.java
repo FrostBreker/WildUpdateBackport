@@ -1,77 +1,79 @@
 package fr.frostbreker.wildupdate.block;
 
+import fr.frostbreker.frostbackport.gameevent.WildGameEvents;
+import fr.frostbreker.wildupdate.entity.EntityWarden;
 import fr.frostbreker.wildupdate.init.ModSounds;
-import net.minecraft.block.Block;
+import fr.frostbreker.wildupdate.sculk.Vibrations;
+import fr.frostbreker.wildupdate.tileentity.TileSculkSensor;
+import java.util.Random;
+import javax.annotation.Nullable;
 import net.minecraft.block.ITileEntityProvider;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.Entity;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.IStringSerializable;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraft.world.WorldServer;
 
-import javax.annotation.Nullable;
-import java.util.Random;
+/** The strength of the signal lives in the block entity: a 1.12 block only has 16 values. */
+public class BlockSculkSensor extends ShapedBlock implements ITileEntityProvider {
+    public enum Phase implements IStringSerializable {
+        INACTIVE("inactive"), ACTIVE("active"), COOLDOWN("cooldown");
 
-public class BlockSculkSensor extends Block implements ITileEntityProvider {
-    public static final PropertyBool ACTIVE = PropertyBool.create("active");
-    private static final AxisAlignedBB SHAPE = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.5D, 1.0D);
+        private final String name;
+
+        Phase(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getName() {
+            return this.name;
+        }
+    }
+
+    public static final PropertyEnum<Phase> PHASE = PropertyEnum.create("sculk_sensor_phase", Phase.class);
+    public static final int ACTIVE_TICKS = 40;
+    private static final int COOLDOWN_TICKS = 1;
+    private static final AxisAlignedBB SHAPE = box(0, 0, 0, 16, 8, 16);
 
     public BlockSculkSensor() {
-        super(Material.ROCK, MapColor.CYAN);
-        this.setHardness(1.5F);
-        this.setLightLevel(0.0625F);
-        this.setSoundType(ModSounds.SOUND_TYPE_SCULK_SENSOR);
-        this.setDefaultState(this.blockState.getBaseState().withProperty(ACTIVE, false));
-        this.setCreativeTab(fr.frostbreker.wildupdate.init.ModCreativeTabs.WILD_UPDATE_TAB);
+        super(Material.GROUND, MapColor.CYAN, 1.5F, ModSounds.SOUND_TYPE_SCULK_SENSOR);
+        this.setLightLevel(1.0F / 15.0F);
+        this.setHarvestLevel("hoe", 0);
+        this.setLightOpacity(0);
+        this.setDefaultState(this.blockState.getBaseState().withProperty(PHASE, Phase.INACTIVE));
     }
 
     @Override
     protected BlockStateContainer createBlockState() {
-        return new BlockStateContainer(this, ACTIVE);
+        return new BlockStateContainer(this, PHASE);
     }
 
     @Override
     public IBlockState getStateFromMeta(int meta) {
-        return this.getDefaultState().withProperty(ACTIVE, (meta & 1) != 0);
+        return this.getDefaultState().withProperty(PHASE, Phase.values()[meta % 3]);
     }
 
     @Override
     public int getMetaFromState(IBlockState state) {
-        return state.getValue(ACTIVE) ? 1 : 0;
+        return state.getValue(PHASE).ordinal();
     }
 
     @Override
     public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
         return SHAPE;
-    }
-
-    @Override
-    public boolean isOpaqueCube(IBlockState state) {
-        return false;
-    }
-
-    @Override
-    public boolean isFullCube(IBlockState state) {
-        return false;
-    }
-
-    @SideOnly(Side.CLIENT)
-    @Override
-    public BlockRenderLayer getRenderLayer() {
-        return BlockRenderLayer.CUTOUT;
     }
 
     @Override
@@ -96,9 +98,8 @@ public class BlockSculkSensor extends Block implements ITileEntityProvider {
 
     @Override
     public int getWeakPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
-        if (!state.getValue(ACTIVE)) return 0;
-        TileEntity te = world.getTileEntity(pos);
-        return te instanceof TileEntitySculkSensor ? ((TileEntitySculkSensor) te).getPower() : 0;
+        TileEntity tile = state.getValue(PHASE) == Phase.ACTIVE ? world.getTileEntity(pos) : null;
+        return tile instanceof TileSculkSensor ? ((TileSculkSensor) tile).getPower() : 0;
     }
 
     @Override
@@ -108,32 +109,66 @@ public class BlockSculkSensor extends Block implements ITileEntityProvider {
 
     @Override
     public int getComparatorInputOverride(IBlockState state, World world, BlockPos pos) {
-        if (!state.getValue(ACTIVE)) return 0;
-        TileEntity te = world.getTileEntity(pos);
-        return te instanceof TileEntitySculkSensor ? ((TileEntitySculkSensor) te).getLastFrequency() : 0;
+        TileEntity tile = state.getValue(PHASE) == Phase.ACTIVE ? world.getTileEntity(pos) : null;
+        return tile instanceof TileSculkSensor ? ((TileSculkSensor) tile).getLastFrequency() : 0;
     }
 
-    public static void activate(World world, BlockPos pos, IBlockState state) {
-        world.setBlockState(pos, state.withProperty(ACTIVE, true), 3);
-        world.scheduleUpdate(pos, state.getBlock(), 40);
-        world.notifyNeighborsOfStateChange(pos, state.getBlock(), false);
-        world.notifyNeighborsOfStateChange(pos.down(), state.getBlock(), false);
-        world.playSound(null, pos, ModSounds.SCULK_SENSOR_CLICKING, SoundCategory.BLOCKS, 1.0F, 0.9F);
+    public static boolean canActivate(IBlockState state) {
+        return state.getBlock() instanceof BlockSculkSensor && state.getValue(PHASE) == Phase.INACTIVE;
     }
 
+    /** Whoever walks on the sensor sets it off at full strength, sneaking or not; a warden does not. */
     @Override
-    public void updateTick(World worldIn, BlockPos pos, IBlockState state, Random rand) {
-        if (state.getValue(ACTIVE)) {
-            worldIn.setBlockState(pos, state.withProperty(ACTIVE, false), 3);
-            worldIn.notifyNeighborsOfStateChange(pos, this, false);
-            worldIn.notifyNeighborsOfStateChange(pos.down(), this, false);
-            worldIn.playSound(null, pos, ModSounds.SCULK_SENSOR_CLICKING_STOP, SoundCategory.BLOCKS, 1.0F, 0.9F);
+    public void onEntityWalk(World world, BlockPos pos, Entity entity) {
+        if (!world.isRemote && canActivate(world.getBlockState(pos)) && !(entity instanceof EntityWarden)) {
+            TileEntity tile = world.getTileEntity(pos);
+            if (tile instanceof TileSculkSensor) {
+                ((TileSculkSensor) tile).activate(entity, WildGameEvents.STEP.getVibrationFrequency(), 15);
+            }
         }
     }
 
-    @Nullable
+    public static void activate(@Nullable Entity cause, World world, BlockPos pos, IBlockState state) {
+        world.setBlockState(pos, state.withProperty(PHASE, Phase.ACTIVE), 3);
+        world.scheduleUpdate(pos, state.getBlock(), ACTIVE_TICKS);
+        updateNeighbours(world, pos, state);
+        if (world instanceof WorldServer) {
+            Vibrations.onSensorClick((WorldServer) world, pos.toImmutable(), cause);
+        }
+        world.playSound(null, pos, ModSounds.SCULK_SENSOR_CLICKING, SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat() * 0.2F + 0.8F);
+    }
+
+    private static void updateNeighbours(World world, BlockPos pos, IBlockState state) {
+        world.notifyNeighborsOfStateChange(pos, state.getBlock(), false);
+        world.notifyNeighborsOfStateChange(pos.down(), state.getBlock(), false);
+        world.updateComparatorOutputLevel(pos, state.getBlock());
+    }
+
     @Override
-    public TileEntity createNewTileEntity(World worldIn, int meta) {
-        return new TileEntitySculkSensor();
+    public void updateTick(World world, BlockPos pos, IBlockState state, Random rand) {
+        if (world.isRemote) {
+            return;
+        }
+        if (state.getValue(PHASE) == Phase.ACTIVE) {
+            world.setBlockState(pos, state.withProperty(PHASE, Phase.COOLDOWN), 3);
+            world.scheduleUpdate(pos, this, COOLDOWN_TICKS);
+            updateNeighbours(world, pos, state);
+            world.playSound(null, pos, ModSounds.SCULK_SENSOR_CLICKING_STOP, SoundCategory.BLOCKS, 1.0F, world.rand.nextFloat() * 0.2F + 0.8F);
+        } else if (state.getValue(PHASE) == Phase.COOLDOWN) {
+            world.setBlockState(pos, state.withProperty(PHASE, Phase.INACTIVE), 3);
+        }
+    }
+
+    @Override
+    public void breakBlock(World world, BlockPos pos, IBlockState state) {
+        super.breakBlock(world, pos, state);
+        if (state.getValue(PHASE) == Phase.ACTIVE) {
+            world.notifyNeighborsOfStateChange(pos.down(), this, false);
+        }
+    }
+
+    @Override
+    public TileEntity createNewTileEntity(World world, int meta) {
+        return new TileSculkSensor();
     }
 }

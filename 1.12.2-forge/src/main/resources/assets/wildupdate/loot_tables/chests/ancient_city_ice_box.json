@@ -1,0 +1,88 @@
+{
+  "pools": [
+    {
+      "name": "main",
+      "rolls": {
+        "min": 4.0,
+        "max": 10.0
+      },
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:mushroom_stew",
+          "weight": 1,
+          "entryName": "minecraft:mushroom_stew",
+          "functions": [
+            {
+              "count": {
+                "min": 2.0,
+                "max": 6.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:golden_carrot",
+          "weight": 1,
+          "entryName": "minecraft:golden_carrot",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 10.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:baked_potato",
+          "weight": 1,
+          "entryName": "minecraft:baked_potato",
+          "functions": [
+            {
+              "count": {
+                "min": 1.0,
+                "max": 10.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:packed_ice",
+          "weight": 2,
+          "entryName": "minecraft:packed_ice",
+          "functions": [
+            {
+              "count": {
+                "min": 2.0,
+                "max": 6.0
+              },
+              "function": "set_count"
+            }
+          ]
+        },
+        {
+          "type": "item",
+          "name": "minecraft:snowball",
+          "weight": 4,
+          "entryName": "minecraft:snowball",
+          "functions": [
+            {
+              "count": {
+                "min": 2.0,
+                "max": 6.0
+              },
+              "function": "set_count"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
