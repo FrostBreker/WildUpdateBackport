@@ -190,4 +190,15 @@ public class WardenModel extends EntityModel<WardenEntity> {
     public void renderToBuffer(MatrixStack matrixStack, IVertexBuilder buffer, int packedLight, int packedOverlay, float r, float g, float b, float a) {
         this.bone.render(matrixStack, buffer, packedLight, packedOverlay, r, g, b, a);
     }
+
+    /** Draws the tendrils alone, where they are on the head. */
+    public void renderTendrils(MatrixStack poses, IVertexBuilder buffer, int light, int overlay, float alpha) {
+        poses.pushPose();
+        this.bone.translateAndRotate(poses);
+        this.body.translateAndRotate(poses);
+        this.head.translateAndRotate(poses);
+        this.leftTendril.render(poses, buffer, light, overlay, 1.0F, 1.0F, 1.0F, alpha);
+        this.rightTendril.render(poses, buffer, light, overlay, 1.0F, 1.0F, 1.0F, alpha);
+        poses.popPose();
+    }
 }

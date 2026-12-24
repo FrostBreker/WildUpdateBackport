@@ -1,5 +1,7 @@
 package fr.frostbreker.wildupdate.entity;
 
+import net.minecraftforge.common.util.ITeleporter;
+import net.minecraft.world.server.ServerWorld;
 import fr.frostbreker.wildupdate.init.ModEntities;
 import fr.frostbreker.wildupdate.init.ModItems;
 import net.minecraft.entity.Entity;
@@ -30,6 +32,7 @@ import javax.annotation.Nullable;
 public class WildChestBoatEntity extends WildBoatEntity implements IInventory, INamedContainerProvider {
     private static final int CONTAINER_SIZE = 27;
     private NonNullList<ItemStack> itemStacks = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
+    private boolean dropContents = true;
 
     public WildChestBoatEntity(EntityType<? extends WildChestBoatEntity> type, World level) {
         super(type, level);
@@ -79,12 +82,27 @@ public class WildChestBoatEntity extends WildBoatEntity implements IInventory, I
     public boolean hurt(DamageSource source, float amount) {
         boolean result = super.hurt(source, amount);
         if (result && !this.level.isClientSide && this.removed && this.level.getGameRules().getBoolean(GameRules.RULE_DOENTITYDROPS)) {
-            InventoryHelper.dropContents(this.level, this, this);
             if (source.getDirectEntity() instanceof PlayerEntity) {
                 PiglinTasks.angerNearbyPiglins((PlayerEntity) source.getDirectEntity(), true);
             }
         }
         return result;
+    }
+
+    @Override
+    public void remove(boolean keepData) {
+        if (this.dropContents && !this.removed && !this.level.isClientSide) {
+            InventoryHelper.dropContents(this.level, this, this);
+        }
+        super.remove(keepData);
+    }
+
+    /** The boat that arrives in the other dimension holds the items. */
+    @Nullable
+    @Override
+    public Entity changeDimension(ServerWorld level, ITeleporter teleporter) {
+        this.dropContents = false;
+        return super.changeDimension(level, teleporter);
     }
 
     @Override

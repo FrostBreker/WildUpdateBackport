@@ -28,6 +28,8 @@ public class WardenRenderer extends MobRenderer<WardenEntity, WardenModel> {
         this.addLayer(new EmissiveOverlayLayer(this, BIOLUMINESCENT_LAYER, (e, pt, age) -> 1.0F));
         this.addLayer(new EmissiveOverlayLayer(this, PULSATING_SPOTS_1, (e, pt, age) -> Math.max(0.0F, Mth.cos(age * 0.045F) * 0.25F)));
         this.addLayer(new EmissiveOverlayLayer(this, PULSATING_SPOTS_2, (e, pt, age) -> Math.max(0.0F, Mth.cos(age * 0.045F + (float) Math.PI) * 0.25F)));
+        // They light up when they feel a vibration.
+        this.addLayer(new EmissiveOverlayLayer(this, TEXTURE, (e, pt, age) -> e.getTendrilAnimation(pt)));
         this.addLayer(new EmissiveOverlayLayer(this, HEART_LAYER, (e, pt, age) -> e.getHeartAnimation(pt)));
     }
 
@@ -58,6 +60,10 @@ public class WardenRenderer extends MobRenderer<WardenEntity, WardenModel> {
             float alpha = alphaFn.getAlpha(entity, partialTick, ageInTicks);
             if (alpha <= 0.01F) return;
             VertexConsumer consumer = bufferSource.getBuffer(RenderType.entityTranslucent(this.overlayTex));
+            if (this.overlayTex == TEXTURE) {
+                this.getParentModel().renderTendrils(poseStack, consumer, LightTexture.FULL_BRIGHT, LivingEntityRenderer.getOverlayCoords(entity, 0.0F), alpha);
+                return;
+            }
             this.getParentModel().renderToBuffer(
                     poseStack, consumer, LightTexture.FULL_BRIGHT,
                     LivingEntityRenderer.getOverlayCoords(entity, 0.0F),

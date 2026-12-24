@@ -1,5 +1,7 @@
 package fr.frostbreker.wildupdate.client.model;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import fr.frostbreker.frostbackport.client.anim.AnimationDefinition;
 import fr.frostbreker.frostbackport.client.anim.AnimationState;
@@ -184,5 +186,17 @@ public class WardenModel extends HierarchicalModel<WardenEntity> {
     @Override
     public ModelPart root() {
         return this.root;
+    }
+
+    /** Draws the tendrils alone, where they are on the head. */
+    public void renderTendrils(PoseStack poses, VertexConsumer buffer, int light, int overlay, float alpha) {
+        poses.pushPose();
+        this.root.translateAndRotate(poses);
+        this.bone.translateAndRotate(poses);
+        this.body.translateAndRotate(poses);
+        this.head.translateAndRotate(poses);
+        this.leftTendril.render(poses, buffer, light, overlay, 1.0F, 1.0F, 1.0F, alpha);
+        this.rightTendril.render(poses, buffer, light, overlay, 1.0F, 1.0F, 1.0F, alpha);
+        poses.popPose();
     }
 }

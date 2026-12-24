@@ -1,5 +1,8 @@
 package fr.frostbreker.wildupdate.entity;
 
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.entity.item.ItemEntity;
+import javax.annotation.Nullable;
 import fr.frostbreker.wildupdate.init.ModBlocks;
 import fr.frostbreker.wildupdate.init.ModEntities;
 import fr.frostbreker.wildupdate.init.ModItems;
@@ -77,6 +80,13 @@ public class WildBoatEntity extends Boat {
             case "dark_oak" -> Items.DARK_OAK_BOAT;
             default -> ModItems.MANGROVE_BOAT.get();
         };
+    }
+
+    /** A boat broken by a fall leaves planks of its own wood. */
+    @Nullable
+    @Override
+    public ItemEntity spawnAtLocation(ItemLike item) {
+        return super.spawnAtLocation(item == this.getBoatType().getPlanks() ? this.getPlanksBlock() : item);
     }
 
     public Block getPlanksBlock() {
