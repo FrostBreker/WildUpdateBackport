@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "wildupdate:mud",
+    "wildupdate:muddy_mangrove_roots",
+    "wildupdate:mangrove_roots",
+    "wildupdate:mangrove_leaves",
+    "wildupdate:mangrove_log",
+    "wildupdate:mangrove_propagule",
+    "minecraft:vine",
+    {
+      "id": "cavesandcliffs:moss_carpet",
+      "required": false
+    }
+  ]
+}

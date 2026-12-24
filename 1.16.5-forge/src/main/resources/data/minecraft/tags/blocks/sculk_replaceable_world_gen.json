@@ -2,6 +2,29 @@
   "replace": false,
   "values": [
     "#minecraft:sculk_replaceable",
-    { "id": "cavesandcliffs:cobbled_deepslate", "required": false }
+    {
+      "id": "cavesandcliffs:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffs:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffs:deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffs:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffs:cracked_deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffs:polished_deepslate",
+      "required": false
+    }
   ]
 }

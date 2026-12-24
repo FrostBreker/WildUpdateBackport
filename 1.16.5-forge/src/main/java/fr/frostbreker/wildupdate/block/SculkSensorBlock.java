@@ -1,5 +1,8 @@
 package fr.frostbreker.wildupdate.block;
 
+import fr.frostbreker.frostbackport.gameevent.WildGameEvents;
+import fr.frostbreker.wildupdate.init.ModEntities;
+import fr.frostbreker.wildupdate.sculk.Vibrations;
 import fr.frostbreker.wildupdate.init.ModSounds;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
@@ -135,10 +138,31 @@ public class SculkSensorBlock extends ContainerBlock implements IWaterLoggable {
         return 0;
     }
 
+    public static boolean canActivate(BlockState state) {
+        return state.getValue(PHASE) == Phase.INACTIVE;
+    }
+
+    /** Whoever walks on the sensor sets it off at full strength, sneaking or not; a warden does not. */
+    @Override
+    public void stepOn(World level, BlockPos pos, Entity entity) {
+        BlockState state = level.getBlockState(pos);
+        if (!level.isClientSide && state.is(this) && canActivate(state) && entity.getType() != ModEntities.WARDEN.get()) {
+            TileEntity te = level.getBlockEntity(pos);
+            if (te instanceof SculkSensorTileEntity) {
+                ((SculkSensorTileEntity) te).setLastVibrationFrequency(WildGameEvents.STEP.getVibrationFrequency());
+            }
+            activate(entity, level, pos, state, 15);
+        }
+        super.stepOn(level, pos, entity);
+    }
+
     public static void activate(@Nullable Entity source, World level, BlockPos pos, BlockState state, int power) {
         level.setBlock(pos, state.setValue(PHASE, Phase.ACTIVE).setValue(POWER, power), 3);
         level.getBlockTicks().scheduleTick(pos, state.getBlock(), ACTIVE_TICKS);
         updateNeighbours(level, pos);
+        if (level instanceof ServerWorld) {
+            Vibrations.onSensorClick((ServerWorld) level, pos.immutable(), source);
+        }
         if (!state.getValue(WATERLOGGED)) {
             level.playSound(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
                     ModSounds.SCULK_SENSOR_CLICKING.get(), SoundCategory.BLOCKS, 1.0F,

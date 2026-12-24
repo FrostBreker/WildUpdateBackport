@@ -5,6 +5,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.pathfinding.PathType;
+import net.minecraft.util.Direction;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.shapes.ISelectionContext;
@@ -54,9 +55,14 @@ public class MudBlock extends Block {
         // Synergy with CavesAndCliffsBackport pointed_dripstone: mud above dripstone dries to clay
         if (random.nextFloat() < 0.17578125F) {
             Block dripstone = ForgeRegistries.BLOCKS.getValue(CAC_DRIPSTONE);
-            if (dripstone != null && dripstone != Blocks.AIR && world.getBlockState(pos.below(2)).is(dripstone)) {
+            if (dripstone != null && dripstone != Blocks.AIR && isStalactite(world.getBlockState(pos.below(2)), dripstone)) {
                 world.setBlockAndUpdate(pos, Blocks.CLAY.defaultBlockState());
             }
         }
+    }
+
+    private static boolean isStalactite(BlockState state, Block dripstone) {
+        return state.is(dripstone) && state.getValues().entrySet().stream()
+                .noneMatch(value -> value.getKey().getName().equals("vertical_direction") && value.getValue() != Direction.DOWN);
     }
 }

@@ -247,7 +247,7 @@ public class SculkSpreader {
         }
 
         public void update(IWorld level, BlockPos originPos, Random random, SculkSpreader spreader, boolean spreadVeins) {
-            if (!shouldUpdate(level, this.pos, spreader.isWorldGeneration)) {
+            if (this.charge <= 0 || !shouldUpdate(level, this.pos, spreader.isWorldGeneration)) {
                 return;
             }
             if (this.updateDelay > 0) {

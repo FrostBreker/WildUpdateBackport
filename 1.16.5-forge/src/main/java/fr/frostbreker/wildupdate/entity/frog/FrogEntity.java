@@ -1,28 +1,36 @@
 package fr.frostbreker.wildupdate.entity.frog;
 
+import net.minecraft.potion.Effects;
+import net.minecraft.potion.EffectInstance;
+import net.minecraft.entity.AgeableEntity;
 import fr.frostbreker.frostbackport.client.anim.AnimationState;
 import fr.frostbreker.wildupdate.init.ModBlocks;
 import fr.frostbreker.wildupdate.init.ModSounds;
 import fr.frostbreker.wildupdate.init.ModTags;
+import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.block.BlockState;
-import net.minecraft.entity.AgeableEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntitySize;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.ILivingEntityData;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MoverType;
+import net.minecraft.entity.Pose;
 import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.entity.ai.controller.LookController;
 import net.minecraft.entity.ai.goal.BreedGoal;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.LookAtGoal;
 import net.minecraft.entity.ai.goal.LookRandomlyGoal;
 import net.minecraft.entity.ai.goal.PanicGoal;
 import net.minecraft.entity.ai.goal.RandomWalkingGoal;
-import net.minecraft.entity.ai.goal.TemptGoal;
+import net.minecraft.entity.item.ExperienceOrbEntity;
 import net.minecraft.entity.monster.SlimeEntity;
 import net.minecraft.entity.passive.AnimalEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.fluid.Fluids;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -31,24 +39,36 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
+import net.minecraft.pathfinding.WalkAndSwimNodeProcessor;
+import net.minecraft.pathfinding.Path;
+import net.minecraft.pathfinding.PathFinder;
+import net.minecraft.pathfinding.PathNavigator;
 import net.minecraft.pathfinding.PathNodeType;
-import net.minecraft.util.Direction;
+import net.minecraft.pathfinding.PathPoint;
+import net.minecraft.pathfinding.SwimmerPathNavigator;
+import net.minecraft.pathfinding.WalkNodeProcessor;
+import net.minecraft.stats.Stats;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.Direction;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.IBlockReader;
 import net.minecraft.world.IServerWorld;
 import net.minecraft.world.IWorld;
 import net.minecraft.world.World;
 import net.minecraft.world.server.ServerWorld;
-
-import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Random;
+import javax.annotation.Nullable;
 
 public class FrogEntity extends AnimalEntity {
     private static final DataParameter<Integer> DATA_VARIANT_ID =
@@ -71,9 +91,18 @@ public class FrogEntity extends AnimalEntity {
     private boolean pregnant = false;
     private int croakCooldown = 80;
     private int longJumpCooldown = 100;
+    private int jumpTicks;
+    private boolean keepsSpeed;
 
     public FrogEntity(EntityType<? extends AnimalEntity> type, World level) {
         super(type, level);
+        this.lookControl = new LookController(this) {
+            @Override
+            protected boolean resetXRotOnTick() {
+                return FrogEntity.this.getActionState() != STATE_USING_TONGUE;
+            }
+        };
+        this.moveControl = new SmoothSwimmingMoveController(this, 85, 10, 0.02F, 0.1F, true);
         this.setPathfindingMalus(PathNodeType.WATER, 4.0F);
         this.setPathfindingMalus(PathNodeType.TRAPDOOR, -1.0F);
         this.maxUpStep = 1.0F;
@@ -81,7 +110,7 @@ public class FrogEntity extends AnimalEntity {
 
     public static AttributeModifierMap.MutableAttribute createAttributes() {
         return AnimalEntity.createMobAttributes()
-                .add(Attributes.MOVEMENT_SPEED, 0.25D)
+                .add(Attributes.MOVEMENT_SPEED, 1.0D)
                 .add(Attributes.MAX_HEALTH, 10.0D)
                 .add(Attributes.ATTACK_DAMAGE, 10.0D);
     }
@@ -124,11 +153,12 @@ public class FrogEntity extends AnimalEntity {
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(0, new PanicGoal(this, 1.8D));
+        this.goalSelector.addGoal(0, new PanicGoal(this, 2.0D));
         this.goalSelector.addGoal(1, new FrogLaySpawnGoal(this));
         this.goalSelector.addGoal(2, new FrogTongueAttackGoal(this));
         this.goalSelector.addGoal(3, new BreedGoal(this, 1.0D));
-        this.goalSelector.addGoal(4, new TemptGoal(this, 1.25D, Ingredient.of(Items.SLIME_BALL), false));
+        this.goalSelector.addGoal(4, new FollowFoodGoal(this, 1.25D, Ingredient.of(Items.SLIME_BALL)));
+        this.goalSelector.addGoal(5, new FrogFindLandGoal(this));
         this.goalSelector.addGoal(5, new FrogLongJumpGoal(this));
         this.goalSelector.addGoal(6, new FrogCroakGoal(this));
         this.goalSelector.addGoal(7, new RandomWalkingGoal(this, 1.0D));
@@ -137,8 +167,33 @@ public class FrogEntity extends AnimalEntity {
     }
 
     @Override
+    protected PathNavigator createNavigation(World level) {
+        return new FrogPathNavigation(this, level);
+    }
+
+    private double jumpBoost() {
+        EffectInstance effect = this.getEffect(Effects.JUMP);
+        return effect == null ? 0.0D : 0.1D * (effect.getAmplifier() + 1);
+    }
+
+    @Override
     public boolean canBreatheUnderwater() {
         return true;
+    }
+
+    @Override
+    public int getHeadRotSpeed() {
+        return 35;
+    }
+
+    @Override
+    public int getMaxHeadYRot() {
+        return 5;
+    }
+
+    @Override
+    public boolean canCutCorner(PathNodeType type) {
+        return super.canCutCorner(type) && type != PathNodeType.WATER_BORDER;
     }
 
     @Override
@@ -153,12 +208,20 @@ public class FrogEntity extends AnimalEntity {
 
     @Override
     public void spawnChildFromBreeding(ServerWorld level, AnimalEntity partner) {
+        ServerPlayerEntity player = this.getLoveCause() != null ? this.getLoveCause() : partner.getLoveCause();
+        if (player != null) {
+            player.awardStat(Stats.ANIMALS_BRED);
+            CriteriaTriggers.BRED_ANIMALS.trigger(player, this, partner, null);
+        }
         this.setAge(6000);
         partner.setAge(6000);
         this.resetLove();
         partner.resetLove();
         this.setPregnant(true);
         level.broadcastEntityEvent(this, (byte) 18);
+        if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+            level.addFreshEntity(new ExperienceOrbEntity(level, this.getX(), this.getY(), this.getZ(), this.getRandom().nextInt(7) + 1));
+        }
     }
 
     @Nullable
@@ -196,7 +259,12 @@ public class FrogEntity extends AnimalEntity {
             this.move(MoverType.SELF, this.getDeltaMovement());
             this.setDeltaMovement(this.getDeltaMovement().scale(0.9D));
         } else {
+            // During a long jump the air does not slow the frog down: 1.16.5 always applies the drag, so it is undone.
+            boolean free = this.keepsSpeed && !this.onGround && !this.isInLava();
             super.travel(travelVector);
+            if (free) {
+                this.setDeltaMovement(this.getDeltaMovement().multiply(1.0D / 0.91D, 1.0D / 0.98D, 1.0D / 0.91D));
+            }
         }
     }
 
@@ -232,8 +300,7 @@ public class FrogEntity extends AnimalEntity {
     public void tick() {
         super.tick();
         if (this.level.isClientSide) {
-            Vector3d delta = this.getDeltaMovement();
-            boolean moving = delta.x * delta.x + delta.z * delta.z > 1.0E-6D;
+            boolean moving = getHorizontalDistanceSqr(this.getDeltaMovement()) > 1.0E-6D;
             if (this.isInWaterOrBubble()) {
                 this.walkAnimationState.stop();
                 if (moving) {
@@ -255,7 +322,13 @@ public class FrogEntity extends AnimalEntity {
         } else {
             if (croakCooldown > 0) croakCooldown--;
             if (longJumpCooldown > 0) longJumpCooldown--;
-            if (this.getActionState() == STATE_LONG_JUMPING && (this.onGround || this.isInWater())) {
+            if (this.getActionState() == STATE_LONG_JUMPING && this.jumpTicks++ > 1
+                    && (this.onGround || this.isInWater() || this.jumpTicks > 100)) {
+                if (this.onGround) {
+                    this.setDeltaMovement(this.getDeltaMovement().multiply(0.1D, 1.0D, 0.1D));
+                    this.level.playSound(null, this, ModSounds.FROG_STEP.get(), SoundCategory.NEUTRAL, 2.0F, 1.0F);
+                }
+                this.keepsSpeed = false;
                 this.setActionState(STATE_IDLE);
             }
         }
@@ -289,6 +362,93 @@ public class FrogEntity extends AnimalEntity {
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
         this.playSound(ModSounds.FROG_STEP.get(), 0.15F, 1.0F);
+    }
+
+    private static class FrogPathNavigation extends SwimmerPathNavigator {
+        FrogPathNavigation(FrogEntity frog, World level) {
+            super(frog, level);
+        }
+
+        @Override
+        protected boolean canUpdatePath() {
+            return true;
+        }
+
+        @Override
+        protected PathFinder createPathFinder(int maxVisitedNodes) {
+            this.nodeEvaluator = new FrogNodeEvaluator();
+            this.nodeEvaluator.setCanPassDoors(true);
+            return new PathFinder(this.nodeEvaluator, maxVisitedNodes);
+        }
+
+        @Override
+        public boolean isStableDestination(BlockPos pos) {
+            return !this.level.getBlockState(pos.below()).isAir();
+        }
+    }
+
+    /** Lily pads and big dripleaves are for jumping, not for walking. */
+    private static class FrogNodeEvaluator extends WalkAndSwimNodeProcessor {
+        private final BlockPos.Mutable below = new BlockPos.Mutable();
+
+        @Override
+        public PathPoint getStart() {
+            AxisAlignedBB box = this.mob.getBoundingBox();
+            PathPoint node = this.getNode(MathHelper.floor(box.minX), MathHelper.floor(box.minY), MathHelper.floor(box.minZ));
+            node.type = this.getBlockPathType(this.level, node.x, node.y, node.z);
+            node.costMalus = this.mob.getPathfindingMalus(node.type);
+            return node;
+        }
+
+        @Override
+        public PathNodeType getBlockPathType(IBlockReader level, int x, int y, int z) {
+            this.below.set(x, y - 1, z);
+            return level.getBlockState(this.below).is(ModTags.Blocks.FROG_PREFER_JUMP_TO)
+                    ? PathNodeType.OPEN : super.getBlockPathType(level, x, y, z);
+        }
+    }
+
+    /** Leaves the water for the nearest ground within 8 blocks. */
+    private static class FrogFindLandGoal extends Goal {
+        private final FrogEntity frog;
+        private int nextTry;
+        @Nullable
+        private BlockPos land;
+
+        FrogFindLandGoal(FrogEntity frog) {
+            this.frog = frog;
+            this.setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (this.frog.tickCount < this.nextTry || !this.frog.isInWater()) {
+                return false;
+            }
+            this.nextTry = this.frog.tickCount + 60;
+            BlockPos origin = this.frog.blockPosition();
+            for (BlockPos pos : BlockPos.withinManhattan(origin, 8, 8, 8)) {
+                if ((pos.getX() != origin.getX() || pos.getZ() != origin.getZ())
+                        && this.frog.level.getFluidState(pos).isEmpty()
+                        && this.frog.level.getBlockState(pos).getCollisionShape(this.frog.level, pos).isEmpty()
+                        && this.frog.level.getBlockState(pos.below()).isFaceSturdy(this.frog.level, pos.below(), Direction.UP)) {
+                    this.land = pos.immutable();
+                    return this.frog.getNavigation().moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 1.5D);
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return this.land != null && !this.frog.getNavigation().isDone() && !this.frog.isInLove();
+        }
+
+        @Override
+        public void stop() {
+            this.land = null;
+            this.frog.getNavigation().stop();
+        }
     }
 
     private static class FrogCroakGoal extends Goal {
@@ -330,59 +490,175 @@ public class FrogEntity extends AnimalEntity {
         }
     }
 
+    /**
+     * Jumps to a block within 4 blocks that no path leads to: takes aim for two seconds, then follows a clear arc.
+     * One time out of two only a lily pad or a big dripleaf will do.
+     */
     private static class FrogLongJumpGoal extends Goal {
+        private static final int WIDTH = 4;
+        private static final int HEIGHT = 2;
+        private static final double MAX_VELOCITY = 1.5D;
+        private static final double GRAVITY = 0.08D;
+        private static final int[] ANGLES = {65, 70, 75, 80};
+
         private final FrogEntity frog;
-        private BlockPos targetPos;
+        private final List<BlockPos> candidates = new ArrayList<>();
+        private boolean preferredOnly;
+        private Vector3d start = Vector3d.ZERO;
+        private int tries;
+        private int aimTicks;
+        @Nullable
+        private BlockPos target;
+        @Nullable
+        private Vector3d velocity;
 
         FrogLongJumpGoal(FrogEntity frog) {
             this.frog = frog;
-            this.setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP));
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
-            if (frog.longJumpCooldown > 0 || !frog.onGround || frog.isInWater() || frog.getActionState() != STATE_IDLE) {
-                return false;
-            }
-            if (frog.getRandom().nextInt(40) != 0) {
-                return false;
-            }
-            BlockPos origin = frog.blockPosition();
-            for (int attempt = 0; attempt < 10; attempt++) {
-                int dx = frog.getRandom().nextInt(9) - 4;
-                int dz = frog.getRandom().nextInt(9) - 4;
-                if (dx * dx + dz * dz < 4) continue;
-                int dy = frog.getRandom().nextInt(5) - 2;
-                BlockPos candidate = origin.offset(dx, dy, dz);
-                BlockState below = frog.level.getBlockState(candidate.below());
-                if (frog.level.getBlockState(candidate).isAir()
-                        && (below.is(ModTags.Blocks.FROG_PREFER_JUMP_TO) || below.getMaterial().isSolid())) {
-                    targetPos = candidate;
-                    return true;
-                }
-            }
-            return false;
+            return this.frog.longJumpCooldown <= 0 && this.frog.onGround && !this.frog.isInWater() && !this.frog.isInLove()
+                    && !this.frog.isPregnant() && this.frog.getActionState() == STATE_IDLE && this.frog.getNavigation().isDone();
         }
 
         @Override
         public boolean canContinueToUse() {
-            return false;
+            return this.frog.getActionState() == STATE_IDLE && this.start.equals(this.frog.position()) && !this.frog.isInWater()
+                    && (this.velocity != null || this.tries > 0 && !this.candidates.isEmpty());
         }
 
         @Override
         public void start() {
-            if (targetPos != null) {
-                Vector3d diff = Vector3d.atBottomCenterOf(targetPos).subtract(frog.position());
-                double horiz = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
-                if (horiz > 0.01D) {
-                    double speed = Math.min(1.5D, 0.35D + horiz * 0.14D);
-                    frog.setDeltaMovement(diff.x / horiz * speed * 0.55D, 0.55D + Math.max(0.0D, diff.y * 0.1D), diff.z / horiz * speed * 0.55D);
-                    frog.yRot = (float) (Math.atan2(diff.z, diff.x) * (180.0D / Math.PI)) - 90.0F;
-                    frog.setActionState(STATE_LONG_JUMPING);
-                    frog.playSound(ModSounds.FROG_LONG_JUMP.get(), 1.0F, 1.0F);
+            this.start = this.frog.position();
+            this.tries = 20;
+            this.aimTicks = 0;
+            this.velocity = null;
+            this.preferredOnly = this.frog.getRandom().nextBoolean();
+            this.candidates.clear();
+            BlockPos origin = this.frog.blockPosition();
+            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-WIDTH, -HEIGHT, -WIDTH), origin.offset(WIDTH, HEIGHT, WIDTH))) {
+                if ((pos.getX() != origin.getX() || pos.getZ() != origin.getZ()) && this.canLandOn(pos)) {
+                    this.candidates.add(pos.immutable());
                 }
             }
-            frog.longJumpCooldown = 100 + frog.getRandom().nextInt(41);
+        }
+
+        private boolean canLandOn(BlockPos pos) {
+            World level = this.frog.level;
+            BlockState below = level.getBlockState(pos.below());
+            boolean preferred = below.is(ModTags.Blocks.FROG_PREFER_JUMP_TO);
+            if (this.preferredOnly && !preferred) {
+                return false;
+            }
+            return (preferred || below.isSolidRender(level, pos.below()))
+                    && level.getFluidState(pos).isEmpty() && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                    && this.frog.getPathfindingMalus(WalkNodeProcessor.getBlockPathTypeStatic(level, pos.mutable())) == 0.0F;
+        }
+
+        /** The farther, the more likely. */
+        private BlockPos nextCandidate() {
+            BlockPos origin = this.frog.blockPosition();
+            int total = 0;
+            for (BlockPos pos : this.candidates) {
+                total += MathHelper.ceil(pos.distSqr(origin));
+            }
+            int pick = this.frog.getRandom().nextInt(total);
+            for (BlockPos pos : this.candidates) {
+                pick -= MathHelper.ceil(pos.distSqr(origin));
+                if (pick < 0) {
+                    this.candidates.remove(pos);
+                    return pos;
+                }
+            }
+            return this.candidates.remove(this.candidates.size() - 1);
+        }
+
+        @Override
+        public void tick() {
+            if (this.velocity != null && this.target != null) {
+                this.frog.getLookControl().setLookAt(Vector3d.atCenterOf(this.target));
+                if (++this.aimTicks >= 40) {
+                    this.jump(this.velocity);
+                }
+                return;
+            }
+            this.tries--;
+            for (int i = 0; i < 5 && this.velocity == null && !this.candidates.isEmpty(); i++) {
+                BlockPos pos = this.nextCandidate();
+                Vector3d found = this.findVelocity(Vector3d.atCenterOf(pos));
+                if (found != null) {
+                    Path path = this.frog.getNavigation().createPath(pos, 0);
+                    if (path == null || !path.canReach()) {
+                        this.target = pos;
+                        this.velocity = found;
+                    }
+                }
+            }
+        }
+
+        private void jump(Vector3d speed) {
+            this.frog.yRot = (float) (MathHelper.atan2(speed.z, speed.x) * (180.0D / Math.PI)) - 90.0F;
+            this.frog.yBodyRot = this.frog.yRot;
+            this.frog.keepsSpeed = true;
+            this.frog.setDeltaMovement(speed.scale((speed.length() + this.frog.jumpBoost()) / speed.length()));
+            this.frog.jumpTicks = 0;
+            this.frog.setActionState(STATE_LONG_JUMPING);
+            this.frog.level.playSound(null, this.frog, ModSounds.FROG_LONG_JUMP.get(), SoundCategory.NEUTRAL, 1.0F, 1.0F);
+        }
+
+        @Override
+        public void stop() {
+            boolean jumped = this.frog.getActionState() == STATE_LONG_JUMPING;
+            int cooldown = 100 + this.frog.getRandom().nextInt(41);
+            this.frog.longJumpCooldown = jumped ? cooldown : cooldown / 2;
+            this.velocity = null;
+            this.target = null;
+        }
+
+        @Nullable
+        private Vector3d findVelocity(Vector3d to) {
+            int first = this.frog.getRandom().nextInt(ANGLES.length);
+            for (int i = 0; i < ANGLES.length; i++) {
+                Vector3d found = this.findVelocity(to, Math.toRadians(ANGLES[(first + i) % ANGLES.length]));
+                if (found != null) {
+                    return found;
+                }
+            }
+            return null;
+        }
+
+        /** The speed of a throw that starts here at this angle and comes down half a block before the target. */
+        @Nullable
+        private Vector3d findVelocity(Vector3d to, double angle) {
+            Vector3d from = this.frog.position();
+            Vector3d flat = new Vector3d(to.x - from.x, 0.0D, to.z - from.z);
+            Vector3d direction = flat.normalize();
+            double distance = flat.length() - 0.5D;
+            double height = to.y - from.y;
+            double cos = Math.cos(angle);
+            double tan = Math.tan(angle);
+            double divisor = 2.0D * cos * cos * (distance * tan - height);
+            if (distance <= 0.0D || divisor <= 0.0D) {
+                return null;
+            }
+            double speed = Math.sqrt(GRAVITY * distance * distance / divisor);
+            if (speed > MAX_VELOCITY) {
+                return null;
+            }
+            double horizontal = speed * cos;
+            int steps = MathHelper.ceil(distance / horizontal) * 2;
+            EntitySize size = this.frog.getDimensions(Pose.STANDING);
+            for (int i = 1; i < steps - 1; i++) {
+                double x = distance * i / steps;
+                double y = x * tan - GRAVITY * x * x / (2.0D * horizontal * horizontal);
+                Vector3d at = from.add(direction.x * x, y, direction.z * x);
+                if (!this.frog.level.noCollision(this.frog, size.makeBoundingBox(at))) {
+                    return null;
+                }
+            }
+            return new Vector3d(direction.x * horizontal, speed * Math.sin(angle), direction.z * horizontal).scale(0.95D);
         }
     }
 
@@ -438,7 +714,7 @@ public class FrogEntity extends AnimalEntity {
     private static class FrogTongueAttackGoal extends Goal {
         private final FrogEntity frog;
         private LivingEntity target;
-        private int state;
+        private int state; // 0 = move, 1 = catch, 2 = eat
         private int timer;
         private int timeout;
 
@@ -494,7 +770,7 @@ public class FrogEntity extends AnimalEntity {
                     state = 1;
                     timer = 0;
                 } else if (timeout % 10 == 1) {
-                    frog.getNavigation().moveTo(target, 1.5D);
+                    frog.getNavigation().moveTo(target, 2.0D);
                 }
             } else if (state == 1) {
                 timer++;

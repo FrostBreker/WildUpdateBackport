@@ -71,9 +71,7 @@ public enum FrogVariant {
                 return COLD;
             }
             RegistryKey<Biome> key = RegistryKey.create(Registry.BIOME_REGISTRY, keyLoc);
-            if (BiomeDictionary.hasType(key, BiomeDictionary.Type.SNOWY)
-                    || BiomeDictionary.hasType(key, BiomeDictionary.Type.COLD)
-                    || BiomeDictionary.hasType(key, BiomeDictionary.Type.END)) {
+            if (BiomeDictionary.hasType(key, BiomeDictionary.Type.END)) {
                 return COLD;
             }
             if (BiomeDictionary.hasType(key, BiomeDictionary.Type.HOT)

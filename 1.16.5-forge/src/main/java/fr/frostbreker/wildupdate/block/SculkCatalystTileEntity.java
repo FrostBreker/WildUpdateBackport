@@ -27,9 +27,9 @@ public class SculkCatalystTileEntity extends TileEntity implements ITickableTile
     public void onEntityDieNearby(ServerWorld level, BlockPos deathPos, int xp) {
         if (xp > 0) {
             this.sculkSpreader.addCursors(deathPos, xp);
-            SculkCatalystBlock.bloom(level, this.worldPosition, this.getBlockState(), level.random);
-            this.setChanged();
         }
+        SculkCatalystBlock.bloom(level, this.worldPosition, this.getBlockState(), level.random);
+        this.setChanged();
     }
 
     public SculkSpreader getSculkSpreader() {

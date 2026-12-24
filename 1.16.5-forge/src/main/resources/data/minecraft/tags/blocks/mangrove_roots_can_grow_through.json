@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "wildupdate:mud",
+    "wildupdate:muddy_mangrove_roots",
+    "wildupdate:mangrove_roots",
+    "wildupdate:mangrove_propagule",
+    "minecraft:vine",
+    "minecraft:snow",
+    {
+      "id": "cavesandcliffs:moss_carpet",
+      "required": false
+    }
+  ]
+}

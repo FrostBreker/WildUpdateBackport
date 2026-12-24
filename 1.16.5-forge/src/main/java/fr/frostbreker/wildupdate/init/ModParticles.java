@@ -26,6 +26,10 @@ public final class ModParticles {
     public static final RegistryObject<BasicParticleType> SONIC_BOOM =
             PARTICLES.register("sonic_boom", () -> new BasicParticleType(true));
 
+    /** A sound on its way to a sculk sensor, a shrieker, a warden or an allay. */
+    public static final RegistryObject<BasicParticleType> VIBRATION =
+            PARTICLES.register("vibration", () -> new BasicParticleType(true));
+
     private ModParticles() {
     }
 }

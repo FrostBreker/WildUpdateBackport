@@ -65,6 +65,7 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> GOAT_HORN_SOUND_6 = register("item.goat_horn.sound.6");
     public static final RegistryObject<SoundEvent> GOAT_HORN_SOUND_7 = register("item.goat_horn.sound.7");
     public static final RegistryObject<SoundEvent> GOAT_HORN_BREAK = register("entity.goat.horn_break");
+    public static final RegistryObject<SoundEvent> GOAT_SCREAMING_HORN_BREAK = GOAT_HORN_BREAK;
 
     // Frogspawn
     public static final RegistryObject<SoundEvent> FROGSPAWN_BREAK = register("block.frogspawn.break");

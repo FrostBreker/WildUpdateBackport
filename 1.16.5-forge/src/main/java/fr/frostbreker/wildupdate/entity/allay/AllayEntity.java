@@ -1,13 +1,20 @@
 package fr.frostbreker.wildupdate.entity.allay;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.item.Item;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.util.ResourceLocation;
+import fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers;
 import fr.frostbreker.wildupdate.init.ModEntities;
 import fr.frostbreker.wildupdate.init.ModSounds;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.CreatureEntity;
-import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntitySize;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.MoverType;
+import net.minecraft.entity.Pose;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.controller.FlyingMovementController;
@@ -18,10 +25,12 @@ import net.minecraft.entity.ai.goal.SwimGoal;
 import net.minecraft.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.inventory.EquipmentSlotType;
 import net.minecraft.inventory.Inventory;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.potion.PotionUtils;
+import net.minecraft.item.Items;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
@@ -32,23 +41,21 @@ import net.minecraft.pathfinding.PathNavigator;
 import net.minecraft.util.ActionResultType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.Hand;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.world.GameRules;
+import net.minecraft.util.math.vector.Vector3i;
 import net.minecraft.world.World;
 import net.minecraft.world.server.ServerWorld;
-import net.minecraftforge.registries.ForgeRegistries;
-
-import javax.annotation.Nullable;
+import net.minecraftforge.event.ForgeEventFactory;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
+import javax.annotation.Nullable;
 
 public class AllayEntity extends CreatureEntity {
     private static final DataParameter<Boolean> DATA_DANCING =
@@ -59,6 +66,7 @@ public class AllayEntity extends CreatureEntity {
     private static final ResourceLocation AMETHYST_SHARD_ID = new ResourceLocation("cavesandcliffs", "amethyst_shard");
     private static final ResourceLocation AMETHYST_CHIME_ID = new ResourceLocation("cavesandcliffs", "block.amethyst_block.chime");
 
+    private static final Vector3i ITEM_PICKUP_REACH = new Vector3i(1, 1, 1);
     private static final int DUPLICATION_COOLDOWN_TICKS = 6000;
     private static final int NOTEBLOCK_MEMORY_TICKS = 600;
     private static final float[] THROW_SOUND_PITCHES = new float[]{
@@ -128,6 +136,34 @@ public class AllayEntity extends CreatureEntity {
     @Override
     public boolean removeWhenFarAway(double distanceToClosestPlayer) {
         return false;
+    }
+
+    @Override
+    protected float getStandingEyeHeight(Pose pose, EntitySize dimensions) {
+        return dimensions.height * 0.6F;
+    }
+
+    /** The player who gave the item cannot hurt the allay. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.getEntity() instanceof PlayerEntity && ((PlayerEntity) source.getEntity()).getUUID().equals(this.likedPlayer)) {
+            return false;
+        }
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+    }
+
+    @Override
+    public boolean canTakeItem(ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public Vector3d getLeashOffset() {
+        return new Vector3d(0.0D, this.getEyeHeight() * 0.6D, this.getBbWidth() * 0.1D);
     }
 
     @Override
@@ -233,7 +269,9 @@ public class AllayEntity extends CreatureEntity {
     }
 
     public void setDancing(boolean dancing) {
-        this.entityData.set(DATA_DANCING, dancing);
+        if (!this.level.isClientSide) {
+            this.entityData.set(DATA_DANCING, dancing);
+        }
     }
 
     public boolean isSpinning() {
@@ -261,6 +299,11 @@ public class AllayEntity extends CreatureEntity {
         }
     }
 
+    /** Only the note block it already likes, until it forgets it. */
+    public boolean canHearNoteblock(BlockPos pos) {
+        return this.likedNoteblock == null || this.likedNoteblock.equals(pos);
+    }
+
     public void hearNoteblock(BlockPos pos) {
         if (this.likedNoteblock == null || this.likedNoteblock.equals(pos)) {
             this.likedNoteblock = pos.immutable();
@@ -269,11 +312,8 @@ public class AllayEntity extends CreatureEntity {
     }
 
     private static boolean isAmethystShard(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return false;
-        }
         Item amethyst = ForgeRegistries.ITEMS.getValue(AMETHYST_SHARD_ID);
-        return amethyst != null && stack.getItem() == amethyst;
+        return !stack.isEmpty() && amethyst != null && amethyst != Items.AIR && stack.getItem() == amethyst;
     }
 
     @Override
@@ -309,10 +349,10 @@ public class AllayEntity extends CreatureEntity {
             this.level.playSound(player, this, ModSounds.ALLAY_ITEM_TAKEN.get(), SoundCategory.NEUTRAL, 2.0F, 1.0F);
             this.swing(Hand.MAIN_HAND);
             for (ItemStack invStack : this.inventory.removeAllItems()) {
-                this.spawnAtLocation(invStack);
+                this.throwItem(invStack, this.position(), 0.3D, 0.3D);
             }
             this.likedPlayer = null;
-            player.setItemInHand(hand, heldStack);
+            player.addItem(heldStack);
             return ActionResultType.SUCCESS;
         }
 
@@ -322,7 +362,7 @@ public class AllayEntity extends CreatureEntity {
     private void duplicateAllay() {
         AllayEntity copy = ModEntities.ALLAY.get().create(this.level);
         if (copy != null) {
-            copy.moveTo(this.getX(), this.getY(), this.getZ(), this.yRot, this.xRot);
+            copy.moveTo(this.position());
             copy.setPersistenceRequired();
             copy.resetDuplicationCooldown();
             this.resetDuplicationCooldown();
@@ -340,13 +380,18 @@ public class AllayEntity extends CreatureEntity {
         return this.itemPickupCooldown <= 0 && this.hasItemInHand();
     }
 
+    protected Vector3i getPickupReach() {
+        return ITEM_PICKUP_REACH;
+    }
+
     @Override
     public boolean wantsToPickUp(ItemStack stack) {
         ItemStack held = this.getItemInHand(Hand.MAIN_HAND);
         return !held.isEmpty()
                 && held.sameItemStackIgnoreDurability(stack)
+                && PotionUtils.getPotion(held) == PotionUtils.getPotion(stack)
                 && this.inventory.canAddItem(stack)
-                && this.level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+                && ForgeEventFactory.getMobGriefingEvent(this.level, this);
     }
 
     @Override
@@ -354,7 +399,9 @@ public class AllayEntity extends CreatureEntity {
         ItemStack stack = itemEntity.getItem();
         if (this.wantsToPickUp(stack)) {
             this.onItemPickup(itemEntity);
+            int before = stack.getCount();
             ItemStack remainder = this.inventory.addItem(stack);
+            this.take(itemEntity, before - remainder.getCount());
             if (remainder.isEmpty()) {
                 itemEntity.remove();
             } else {
@@ -370,7 +417,7 @@ public class AllayEntity extends CreatureEntity {
             this.spawnAtLocation(stack);
         }
         ItemStack held = this.getItemBySlot(EquipmentSlotType.MAINHAND);
-        if (!held.isEmpty()) {
+        if (!held.isEmpty() && !EnchantmentHelper.hasVanishingCurse(held)) {
             this.spawnAtLocation(held);
             this.setItemSlot(EquipmentSlotType.MAINHAND, ItemStack.EMPTY);
         }
@@ -382,7 +429,7 @@ public class AllayEntity extends CreatureEntity {
             for (int i = 0; i < 3; i++) {
                 this.level.addParticle(ParticleTypes.HEART,
                         this.getRandomX(1.0D), this.getRandomY() + 0.5D, this.getRandomZ(1.0D),
-                        0.0D, 0.0D, 0.0D);
+                        this.random.nextGaussian() * 0.02D, this.random.nextGaussian() * 0.02D, this.random.nextGaussian() * 0.02D);
             }
         } else {
             super.handleEntityEvent(id);
@@ -411,19 +458,37 @@ public class AllayEntity extends CreatureEntity {
         }
     }
 
+    /** Above the note block it heard within the last 30 seconds, or else the eyes of the player it likes. */
     @Nullable
     public Vector3d getDepositPosition() {
-        if (this.likedNoteblock != null && this.likedNoteblockCooldown > 0
-                && this.level.getBlockState(this.likedNoteblock).is(Blocks.NOTE_BLOCK)) {
-            return Vector3d.atCenterOf(this.likedNoteblock).add(0.0D, 1.0D, 0.0D);
-        }
-        if (this.likedPlayer != null && this.level instanceof ServerWorld) {
-            Entity entity = ((ServerWorld) this.level).getEntity(this.likedPlayer);
-            if (entity instanceof PlayerEntity && entity.isAlive() && !entity.isSpectator()) {
-                return new Vector3d(entity.getX(), entity.getEyeY(), entity.getZ());
+        if (this.likedNoteblock != null) {
+            if (this.likedNoteblockCooldown > 0 && this.level.getBlockState(this.likedNoteblock).is(Blocks.NOTE_BLOCK)) {
+                return Vector3d.atCenterOf(this.likedNoteblock.above());
             }
+            this.likedNoteblock = null;
+        }
+        ServerPlayerEntity player = this.getLikedPlayer();
+        return player == null ? null : player.getEyePosition(1.0F);
+    }
+
+    /** The player who gave the item, within 64 blocks and in survival or creative mode. */
+    @Nullable
+    public ServerPlayerEntity getLikedPlayer() {
+        Entity entity = this.likedPlayer != null && this.level instanceof ServerWorld
+                ? ((ServerWorld) this.level).getEntity(this.likedPlayer) : null;
+        if (entity instanceof ServerPlayerEntity && entity.closerThan(this, 64.0D)) {
+            ServerPlayerEntity player = (ServerPlayerEntity) entity;
+            return player.gameMode.isSurvival() || player.gameMode.isCreative() ? player : null;
         }
         return null;
+    }
+
+    private void throwItem(ItemStack stack, Vector3d target, double horizontal, double vertical) {
+        ItemEntity thrown = new ItemEntity(this.level, this.getX(), this.getEyeY() - 0.3D, this.getZ(), stack);
+        thrown.setThrower(this.getUUID());
+        thrown.setDeltaMovement(target.subtract(this.position()).normalize().multiply(horizontal, vertical, horizontal));
+        thrown.setDefaultPickUpDelay();
+        this.level.addFreshEntity(thrown);
     }
 
     @Nullable
@@ -456,115 +521,136 @@ public class AllayEntity extends CreatureEntity {
         return false;
     }
 
+    /** Flies to the closest item like the one it holds, for as long as there is room for it. */
     private static class AllayCollectItemGoal extends Goal {
+        private static final double RANGE = 32.0D;
         private final AllayEntity allay;
+        @Nullable
         private ItemEntity targetItem;
 
         AllayCollectItemGoal(AllayEntity allay) {
             this.allay = allay;
-            this.setFlags(EnumSet.of(Flag.MOVE));
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private boolean isWanted(ItemEntity item) {
+            return item.isAlive() && item.closerThan(this.allay, RANGE) && this.allay.wantsToPickUp(item.getItem())
+                    && this.allay.canSee(item);
         }
 
         @Override
         public boolean canUse() {
-            if (!allay.canPickUpLoot() || !allay.inventory.isEmpty()) {
+            if (!this.allay.canPickUpLoot() || (this.allay.tickCount + this.allay.getId()) % 5 != 0) {
                 return false;
             }
-            List<ItemEntity> items = allay.level.getEntitiesOfClass(
-                    ItemEntity.class,
-                    allay.getBoundingBox().inflate(32.0D),
-                    e -> e.isAlive() && !e.hasPickUpDelay() && allay.wantsToPickUp(e.getItem())
-            );
-            items.sort(Comparator.comparingDouble(allay::distanceToSqr));
-            if (!items.isEmpty()) {
-                this.targetItem = items.get(0);
-                return true;
-            }
-            return false;
+            List<ItemEntity> items = this.allay.level.getEntitiesOfClass(ItemEntity.class,
+                    this.allay.getBoundingBox().inflate(RANGE, 16.0D, RANGE), this::isWanted);
+            this.targetItem = items.stream().min(Comparator.comparingDouble(this.allay::distanceToSqr)).orElse(null);
+            return this.targetItem != null;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return targetItem != null && targetItem.isAlive() && allay.canPickUpLoot() && allay.inventory.isEmpty();
+            return this.targetItem != null && this.allay.canPickUpLoot() && this.isWanted(this.targetItem);
         }
 
         @Override
         public void tick() {
-            if (targetItem != null) {
-                allay.getNavigation().moveTo(targetItem, 1.75D);
+            if (this.targetItem != null) {
+                this.allay.getLookControl().setLookAt(this.targetItem, 45.0F, 90.0F);
+                this.allay.getNavigation().moveTo(this.targetItem, 1.75D);
             }
+        }
+
+        @Override
+        public void stop() {
+            this.targetItem = null;
+            this.allay.getNavigation().stop();
         }
     }
 
+    /** Throws what it collected at the note block or at the player. */
     private static class AllayDeliverItemGoal extends Goal {
         private final AllayEntity allay;
 
         AllayDeliverItemGoal(AllayEntity allay) {
             this.allay = allay;
-            this.setFlags(EnumSet.of(Flag.MOVE));
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
-            return !allay.inventory.isEmpty() && allay.getDepositPosition() != null;
+            return !this.allay.inventory.isEmpty() && this.allay.getDepositPosition() != null;
+        }
+
+        @Override
+        public void stop() {
+            this.allay.getNavigation().stop();
         }
 
         @Override
         public void tick() {
-            Vector3d target = allay.getDepositPosition();
-            if (target == null) return;
-            Vector3d eyePos = new Vector3d(allay.getX(), allay.getEyeY(), allay.getZ());
-            if (eyePos.closerThan(target, 3.0D)) {
-                ItemStack stack = allay.inventory.removeItem(0, 1);
-                if (!stack.isEmpty()) {
-                    Vector3d dir = target.subtract(eyePos).normalize();
-                    ItemEntity thrown = new ItemEntity(allay.level, allay.getX(), allay.getEyeY() - 0.3D, allay.getZ(), stack);
-                    thrown.setDeltaMovement(dir.x * 0.2D, dir.y * 0.3D + 0.1D, dir.z * 0.2D);
-                    thrown.setThrower(allay.getUUID());
-                    allay.level.addFreshEntity(thrown);
-                    allay.itemPickupCooldown = 60;
-                    if (allay.likedPlayer != null && allay.level instanceof ServerWorld) {
-                        Entity owner = ((ServerWorld) allay.level).getEntity(allay.likedPlayer);
-                        if (owner instanceof net.minecraft.entity.player.ServerPlayerEntity) {
-                            net.minecraft.entity.player.ServerPlayerEntity sp = (net.minecraft.entity.player.ServerPlayerEntity) owner;
-                            if (allay.likedNoteblock != null && allay.likedNoteblockCooldown > 0
-                                    && stack.getItem() == net.minecraft.item.Items.CAKE) {
-                                fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers.ALLAY_DELIVER_CAKE.trigger(sp);
-                            } else {
-                                fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers.ALLAY_DELIVER_ITEM.trigger(sp);
-                            }
-                        }
-                    }
-                    if (allay.level.getGameTime() % 7L == 0L && allay.getRandom().nextDouble() < 0.9D) {
-                        float pitch = THROW_SOUND_PITCHES[allay.getRandom().nextInt(THROW_SOUND_PITCHES.length)];
-                        allay.level.playSound(null, allay, ModSounds.ALLAY_ITEM_THROWN.get(), SoundCategory.NEUTRAL, 1.0F, pitch);
-                    }
-                }
-            } else {
-                allay.getNavigation().moveTo(target.x, target.y, target.z, 2.25D);
+            Vector3d target = this.allay.getDepositPosition();
+            if (target == null) {
+                return;
             }
+            this.allay.getLookControl().setLookAt(target.x, target.y, target.z, 45.0F, 90.0F);
+            if (target.distanceTo(this.allay.getEyePosition(1.0F)) >= 3.0D) {
+                this.allay.getNavigation().moveTo(target.x, target.y, target.z, 2.25D);
+                return;
+            }
+            this.allay.getNavigation().stop();
+            ItemStack stack = this.allay.inventory.removeItem(0, 1);
+            if (stack.isEmpty()) {
+                return;
+            }
+            boolean cake = stack.getItem() == Items.CAKE;
+            this.allay.throwItem(stack, target.add(0.0D, 1.0D, 0.0D), 0.2D, 0.3D);
+            if (this.allay.level.getGameTime() % 7L == 0L && this.allay.level.random.nextDouble() < 0.9D) {
+                float pitch = THROW_SOUND_PITCHES[this.allay.level.random.nextInt(THROW_SOUND_PITCHES.length)];
+                this.allay.level.playSound(null, this.allay, ModSounds.ALLAY_ITEM_THROWN.get(), SoundCategory.NEUTRAL, 1.0F, pitch);
+            }
+            ServerPlayerEntity player = this.allay.getLikedPlayer();
+            if (cake && player != null
+                    && this.allay.level.getBlockState(new BlockPos(target).below()).is(Blocks.NOTE_BLOCK)) {
+                ModCriteriaTriggers.ALLAY_DELIVER_CAKE.trigger(player);
+            }
+            this.allay.itemPickupCooldown = 60;
         }
     }
 
+    /** Comes back within 4 blocks of the player or the note block once it is 16 blocks away. */
     private static class AllayFollowLikedGoal extends Goal {
         private final AllayEntity allay;
 
         AllayFollowLikedGoal(AllayEntity allay) {
             this.allay = allay;
-            this.setFlags(EnumSet.of(Flag.MOVE));
+            this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
-            Vector3d target = allay.getDepositPosition();
-            return target != null && !allay.position().closerThan(target, 4.0D) && allay.position().closerThan(target, 16.0D);
+            Vector3d target = this.allay.getDepositPosition();
+            return target != null && !this.allay.position().closerThan(target, 16.0D);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            Vector3d target = this.allay.getDepositPosition();
+            return target != null && !this.allay.position().closerThan(target, 4.0D);
+        }
+
+        @Override
+        public void stop() {
+            this.allay.getNavigation().stop();
         }
 
         @Override
         public void tick() {
-            Vector3d target = allay.getDepositPosition();
-            if (target != null && !allay.position().closerThan(target, 4.0D)) {
-                allay.getNavigation().moveTo(target.x, target.y, target.z, 2.25D);
+            Vector3d target = this.allay.getDepositPosition();
+            if (target != null) {
+                this.allay.getLookControl().setLookAt(target.x, target.y, target.z, 45.0F, 90.0F);
+                this.allay.getNavigation().moveTo(target.x, target.y, target.z, 2.25D);
             }
         }
     }

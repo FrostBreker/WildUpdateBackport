@@ -1,5 +1,12 @@
 package fr.frostbreker.wildupdate.event;
 
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+import net.minecraft.entity.AgeableEntity;
+import fr.frostbreker.wildupdate.entity.GoatHorns;
+import fr.frostbreker.wildupdate.init.ModWorldGen;
+import fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import fr.frostbreker.frostbackport.api.BackportCapabilities;
 import fr.frostbreker.wildupdate.WildUpdateMod;
 import fr.frostbreker.wildupdate.entity.allay.AllayEntity;
@@ -81,14 +88,25 @@ public class WildEntityEvents {
     }
 
     @SubscribeEvent
-    public void onNoteBlockPlay(NoteBlockEvent.Play event) {
-        if (event.getWorld() instanceof World && !((World) event.getWorld()).isClientSide) {
-            World level = (World) event.getWorld();
-            BlockPos pos = event.getPos();
-            List<AllayEntity> allays = level.getEntitiesOfClass(AllayEntity.class, new AxisAlignedBB(pos).inflate(16.0D));
-            for (AllayEntity allay : allays) {
-                allay.hearNoteblock(pos);
-            }
+    public void onGoatJoin(EntityJoinWorldEvent event) {
+        if (!event.getWorld().isClientSide && GoatHorns.isGoat(event.getEntity())) {
+            GoatHorns.onJoin((AgeableEntity) event.getEntity(), event.getWorld().getRandom());
+        }
+    }
+
+    @SubscribeEvent
+    public void onStartTracking(PlayerEvent.StartTracking event) {
+        if (GoatHorns.isGoat(event.getTarget()) && event.getPlayer() instanceof ServerPlayerEntity) {
+            GoatHorns.sendTo((ServerPlayerEntity) event.getPlayer(), (AgeableEntity) event.getTarget());
+        }
+    }
+
+    @SubscribeEvent
+    public void onItemPickup(PlayerEvent.ItemPickupEvent event) {
+        ItemEntity item = event.getOriginalEntity();
+        if (event.getPlayer() instanceof ServerPlayerEntity && item.getThrower() != null
+                && ((ServerPlayerEntity) event.getPlayer()).getLevel().getEntity(item.getThrower()) instanceof AllayEntity) {
+            ModCriteriaTriggers.ALLAY_DELIVER_ITEM.trigger((ServerPlayerEntity) event.getPlayer());
         }
     }
 
@@ -154,8 +172,9 @@ public class WildEntityEvents {
                 && event.getEntityLiving() instanceof MonsterEntity
                 && event.getWorld() instanceof ServerWorld) {
             ServerWorld sw = (ServerWorld) event.getWorld();
-            if (sw.dimension() == World.OVERWORLD
-                    && DeepDarkZone.isDeepDark(sw.getSeed(), (int) event.getX(), (int) event.getY(), (int) event.getZ())) {
+            BlockPos pos = new BlockPos(event.getX(), event.getY(), event.getZ());
+            if (sw.dimension() == World.OVERWORLD && (DeepDarkZone.isDeepDark(sw.getBiome(pos))
+                    || sw.structureFeatureManager().getStructureAt(pos, false, ModWorldGen.ANCIENT_CITY.get()).isValid())) {
                 event.setResult(Event.Result.DENY);
             }
         }

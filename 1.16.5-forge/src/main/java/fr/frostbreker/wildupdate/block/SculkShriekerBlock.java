@@ -112,7 +112,7 @@ public class SculkShriekerBlock extends ContainerBlock implements IWaterLoggable
         if (level instanceof ServerWorld && state.getValue(SHRIEKING) && !state.is(newState.getBlock())) {
             TileEntity te = level.getBlockEntity(pos);
             if (te instanceof SculkShriekerTileEntity) {
-                ((SculkShriekerTileEntity) te).tryRespond((ServerWorld) level);
+                ((SculkShriekerTileEntity) te).tryRespond((ServerWorld) level, state);
             }
         }
         super.onRemove(state, level, pos, newState, isMoving);
@@ -124,7 +124,7 @@ public class SculkShriekerBlock extends ContainerBlock implements IWaterLoggable
             level.setBlock(pos, state.setValue(SHRIEKING, false), 3);
             TileEntity te = level.getBlockEntity(pos);
             if (te instanceof SculkShriekerTileEntity) {
-                ((SculkShriekerTileEntity) te).tryRespond(level);
+                ((SculkShriekerTileEntity) te).tryRespond(level, state);
             }
         }
     }

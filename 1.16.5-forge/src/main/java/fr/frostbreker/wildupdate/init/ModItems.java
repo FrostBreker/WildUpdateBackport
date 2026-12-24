@@ -1,5 +1,6 @@
 package fr.frostbreker.wildupdate.init;
 
+import fr.frostbreker.wildupdate.item.GoatHornItem;
 import fr.frostbreker.wildupdate.WildUpdateMod;
 import fr.frostbreker.wildupdate.item.DiscFragmentItem;
 import fr.frostbreker.wildupdate.item.TadpoleBucketItem;
@@ -77,6 +78,9 @@ public final class ModItems {
                     WildUpdateMod.FEATURE_ANCIENT_CITY));
     public static final RegistryObject<Item> RECOVERY_COMPASS = ITEMS.register("recovery_compass", () ->
             new WildSimpleItem(new Item.Properties().tab(ModCreativeTabs.WILD_UPDATE_TAB), WildUpdateMod.FEATURE_ANCIENT_CITY));
+
+    public static final RegistryObject<Item> GOAT_HORN = ITEMS.register("goat_horn", () ->
+            new GoatHornItem(new Item.Properties().stacksTo(1).tab(ModCreativeTabs.WILD_UPDATE_TAB), null));
 
     // --- Boats & Chest Boats ---
     public static final RegistryObject<Item> MANGROVE_BOAT = boatItem("mangrove_boat", false, "mangrove", WildUpdateMod.FEATURE_MANGROVE_SWAMP);

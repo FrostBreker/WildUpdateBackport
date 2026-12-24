@@ -15,6 +15,7 @@ public final class ModTags {
         public static final ITag.INamedTag<Block> FROG_PREFER_JUMP_TO = BlockTags.createOptional(new ResourceLocation("minecraft", "frog_prefer_jump_to"));
         public static final ITag.INamedTag<Block> SCULK_REPLACEABLE = BlockTags.createOptional(new ResourceLocation("minecraft", "sculk_replaceable"));
         public static final ITag.INamedTag<Block> SCULK_REPLACEABLE_WORLD_GEN = BlockTags.createOptional(new ResourceLocation("minecraft", "sculk_replaceable_world_gen"));
+        public static final ITag.INamedTag<Block> SNAPS_GOAT_HORN = BlockTags.createOptional(new ResourceLocation("minecraft", "snaps_goat_horn"));
 
         private Blocks() {
         }

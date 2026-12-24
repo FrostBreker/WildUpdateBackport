@@ -86,11 +86,11 @@ public class SculkBlock extends Block implements SculkBehaviour {
             return false;
         }
         int existing = 0;
-        for (BlockPos check : BlockPos.betweenClosed(pos.offset(-7, -2, -7), pos.offset(7, 2, 7))) {
+        for (BlockPos check : BlockPos.betweenClosed(pos.offset(-4, 0, -4), pos.offset(4, 2, 4))) {
             BlockState s = level.getBlockState(check);
             if (s.is(ModBlocks.SCULK_SENSOR.get()) || s.is(ModBlocks.SCULK_SHRIEKER.get())) {
                 existing++;
-                if (existing >= 1) {
+                if (existing > 2) {
                     return false;
                 }
             }

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:oak_log",
+    "minecraft:spruce_log",
+    "minecraft:birch_log",
+    "minecraft:jungle_log",
+    "minecraft:acacia_log",
+    "minecraft:dark_oak_log",
+    "wildupdate:mangrove_log",
+    "minecraft:stone",
+    "minecraft:packed_ice",
+    "minecraft:iron_ore",
+    "minecraft:coal_ore",
+    "minecraft:emerald_ore",
+    {
+      "id": "cavesandcliffs:copper_ore",
+      "required": false
+    }
+  ]
+}

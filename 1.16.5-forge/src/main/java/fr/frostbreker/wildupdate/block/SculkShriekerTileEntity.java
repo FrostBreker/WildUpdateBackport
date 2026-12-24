@@ -1,5 +1,6 @@
 package fr.frostbreker.wildupdate.block;
 
+import fr.frostbreker.wildupdate.sculk.Vibrations;
 import fr.frostbreker.frostbackport.api.BackportCapabilities;
 import fr.frostbreker.wildupdate.WildUpdateMod;
 import fr.frostbreker.wildupdate.init.ModEffects;
@@ -75,10 +76,10 @@ public class SculkShriekerTileEntity extends TileEntity {
         if (state.getValue(SculkShriekerBlock.SHRIEKING)) return;
 
         this.warningLevel = 0;
-        if (this.canRespond(level) && !this.tryToWarn(level, player)) {
+        if (canRespond(level, state) && !this.tryToWarn(level, player)) {
             return;
         }
-        this.shriek(level);
+        this.shriek(level, player);
     }
 
     private boolean tryToWarn(ServerWorld level, ServerPlayerEntity player) {
@@ -87,7 +88,7 @@ public class SculkShriekerTileEntity extends TileEntity {
         return result.isPresent();
     }
 
-    private void shriek(ServerWorld level) {
+    private void shriek(ServerWorld level, @Nullable Entity source) {
         BlockPos pos = this.worldPosition;
         BlockState state = this.getBlockState();
         level.setBlock(pos, state.setValue(SculkShriekerBlock.SHRIEKING, true), 2);
@@ -98,17 +99,18 @@ public class SculkShriekerTileEntity extends TileEntity {
                         pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 64.0D, level.dimension())),
                 new WildLevelEventPacket(WildLevelEventPacket.EVENT_SCULK_SHRIEK, pos, 0)
         );
+        Vibrations.wardensHear(level, pos, source);
     }
 
-    private boolean canRespond(ServerWorld level) {
-        return this.getBlockState().getValue(SculkShriekerBlock.CAN_SUMMON)
+    private static boolean canRespond(ServerWorld level, BlockState state) {
+        return state.getValue(SculkShriekerBlock.CAN_SUMMON)
                 && level.getDifficulty() != Difficulty.PEACEFUL
                 && (ModGameRules.RULE_DO_WARDEN_SPAWNING == null || level.getGameRules().getBoolean(ModGameRules.RULE_DO_WARDEN_SPAWNING))
                 && BackportCapabilities.isFeatureEnabled(WildUpdateMod.FEATURE_WARDEN);
     }
 
-    public void tryRespond(ServerWorld level) {
-        if (this.canRespond(level) && this.warningLevel > 0) {
+    public void tryRespond(ServerWorld level, BlockState state) {
+        if (canRespond(level, state) && this.warningLevel > 0) {
             if (!this.trySummonWarden(level)) {
                 this.playWardenReplySound(level);
             }

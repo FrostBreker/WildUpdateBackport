@@ -1,5 +1,6 @@
 package fr.frostbreker.wildupdate.event;
 
+import fr.frostbreker.wildupdate.loot.SetInstrumentLootFunction;
 import fr.frostbreker.frostbackport.api.BackportCapabilities;
 import fr.frostbreker.wildupdate.WildUpdateMod;
 import fr.frostbreker.wildupdate.init.ModItems;
@@ -29,6 +30,7 @@ public class WildPlayerEvents {
     private static final String TAG_LAST_DEATH = "WildLastDeathLocation";
     private static final String TAG_DIM = "dimension";
     private static final String TAG_POS = "pos";
+    private static final ResourceLocation PILLAGER_OUTPOST_CHEST = new ResourceLocation("minecraft", "chests/pillager_outpost");
     private static final ResourceLocation SPAWN_BONUS_CHEST = new ResourceLocation("minecraft", "chests/spawn_bonus_chest");
 
     @SubscribeEvent
@@ -75,7 +77,15 @@ public class WildPlayerEvents {
 
     @SubscribeEvent
     public void onLootTableLoad(LootTableLoadEvent event) {
-        if (SPAWN_BONUS_CHEST.equals(event.getName()) && BackportCapabilities.isFeatureEnabled(WildUpdateMod.FEATURE_MANGROVE_SWAMP)) {
+        if (PILLAGER_OUTPOST_CHEST.equals(event.getName())) {
+            LootPool hornPool = LootPool.lootPool()
+                    .name("wildupdate_goat_horn")
+                    .setRolls(RandomValueRange.between(0.0F, 1.0F))
+                    .add(ItemLootEntry.lootTableItem(ModItems.GOAT_HORN.get())
+                            .apply(SetInstrumentLootFunction.setInstrumentOptions("#minecraft:regular_goat_horns")))
+                    .build();
+            event.getTable().addPool(hornPool);
+        } else if (SPAWN_BONUS_CHEST.equals(event.getName()) && BackportCapabilities.isFeatureEnabled(WildUpdateMod.FEATURE_MANGROVE_SWAMP)) {
             LootPool mangrovePool = LootPool.lootPool()
                     .name("wildupdate_bonus_mangrove_log")
                     .setRolls(RandomValueRange.between(0.0F, 1.0F))

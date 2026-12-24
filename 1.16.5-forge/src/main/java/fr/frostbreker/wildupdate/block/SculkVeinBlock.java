@@ -1,5 +1,6 @@
 package fr.frostbreker.wildupdate.block;
 
+import net.minecraft.block.material.Material;
 import fr.frostbreker.wildupdate.init.ModBlocks;
 import fr.frostbreker.wildupdate.init.ModSounds;
 import fr.frostbreker.wildupdate.init.ModTags;
@@ -210,26 +211,132 @@ public class SculkVeinBlock extends Block implements IWaterLoggable, SculkBehavi
         return true;
     }
 
-    public static boolean spreadVeinsFromPosition(IWorld level, BlockPos pos, BlockState state) {
-        boolean spreadAny = false;
-        for (Direction dir : Direction.values()) {
-            BlockPos neighborPos = pos.relative(dir);
-            BlockState neighborState = level.getBlockState(neighborPos);
-            if (neighborState.isAir() || neighborState.is(Blocks.WATER) || neighborState.is(ModBlocks.SCULK_VEIN.get())) {
-                BlockState targetVein = neighborState.is(ModBlocks.SCULK_VEIN.get())
-                        ? neighborState
-                        : ModBlocks.SCULK_VEIN.get().defaultBlockState()
-                        .setValue(WATERLOGGED, neighborState.getFluidState().getType() == Fluids.WATER);
-                Direction attachFace = dir.getOpposite();
-                if (!hasVeinFace(targetVein, attachFace)
-                        && !state.is(ModBlocks.SCULK_CATALYST.get())
-                        && canAttachVeinTo(level, attachFace, pos, state)) {
-                    level.setBlock(neighborPos, targetVein.setValue(getFaceProperty(attachFace), true), 3);
-                    spreadAny = true;
-                }
+    /** Where a vein may go from a face, in the order they are tried. */
+    private enum Spread {
+        /** Another face of the same block space. */
+        SAME_SPACE,
+        /** The same face, one block further. */
+        SAME_SIDE,
+        /** Around the edge of the supporting block. */
+        AROUND_EDGE;
+
+        BlockPos target(BlockPos source, Direction toward, Direction face) {
+            switch (this) {
+                case SAME_SPACE:
+                    return source;
+                case SAME_SIDE:
+                    return source.relative(toward);
+                default:
+                    return source.relative(toward).relative(face);
             }
         }
-        return spreadAny;
+
+        Direction targetFace(Direction toward, Direction face) {
+            switch (this) {
+                case SAME_SPACE:
+                    return toward;
+                case SAME_SIDE:
+                    return face;
+                default:
+                    return toward.getOpposite();
+            }
+        }
+    }
+
+    /** Grows veins from every face of the source in every direction; returns whether one was placed. */
+    public static boolean spreadAll(IWorld level, BlockPos pos, BlockState source, boolean worldGen) {
+        return spreadFromAllFaces(level, pos, source, worldGen, false);
+    }
+
+    /** Same, but only to the other faces of the source's own block space. */
+    public static boolean spreadInSameSpace(IWorld level, BlockPos pos, BlockState source, boolean worldGen) {
+        return spreadFromAllFaces(level, pos, source, worldGen, true);
+    }
+
+    private static boolean spreadFromAllFaces(IWorld level, BlockPos pos, BlockState source, boolean worldGen, boolean sameSpaceOnly) {
+        boolean placed = false;
+        for (Direction face : Direction.values()) {
+            for (Direction toward : Direction.values()) {
+                placed |= spreadFromFace(level, pos, source, face, toward, worldGen, sameSpaceOnly);
+            }
+        }
+        return placed;
+    }
+
+    /** Grows one vein from the given face, toward the first direction that has room for it. */
+    public static boolean spreadFromFaceRandomly(IWorld level, BlockPos pos, BlockState source, Direction face, Random random, boolean worldGen) {
+        List<Direction> directions = new ArrayList<>(java.util.Arrays.asList(Direction.values()));
+        Collections.shuffle(directions, random);
+        for (Direction toward : directions) {
+            if (spreadFromFace(level, pos, source, face, toward, worldGen, false)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean spreadFromFace(IWorld level, BlockPos pos, BlockState source, Direction face, Direction toward,
+                                          boolean worldGen, boolean sameSpaceOnly) {
+        if (toward.getAxis() == face.getAxis()) {
+            return false;
+        }
+        boolean fromVein = source.is(ModBlocks.SCULK_VEIN.get());
+        if (fromVein && (!hasVeinFace(source, face) || hasVeinFace(source, toward))) {
+            return false;
+        }
+        for (Spread spread : Spread.values()) {
+            BlockPos target = spread.target(pos, toward, face);
+            Direction targetFace = spread.targetFace(toward, face);
+            BlockState current = level.getBlockState(target);
+            if (hasRoomForVein(level, pos, target, targetFace, current)) {
+                BlockState vein = withFace(current, level, target, targetFace);
+                if (vein != null) {
+                    if (worldGen) {
+                        level.getChunk(target).markPosForPostprocessing(target);
+                    }
+                    return level.setBlock(target, vein, 2);
+                }
+            }
+            if (sameSpaceOnly) {
+                break;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasRoomForVein(IWorld level, BlockPos source, BlockPos target, Direction face, BlockState current) {
+        BlockState support = level.getBlockState(target.relative(face));
+        if (support.is(ModBlocks.SCULK.get()) || support.is(ModBlocks.SCULK_CATALYST.get()) || support.is(Blocks.MOVING_PISTON)) {
+            return false;
+        }
+        if (source.distManhattan(target) == 2) {
+            // The edge must be open for the vein to creep around it
+            BlockPos corner = source.relative(face.getOpposite());
+            if (level.getBlockState(corner).isFaceSturdy(level, corner, face)) {
+                return false;
+            }
+        }
+        FluidState fluid = current.getFluidState();
+        if (!fluid.isEmpty() && fluid.getType() != Fluids.WATER || current.getMaterial() == Material.FIRE) {
+            return false;
+        }
+        return current.getMaterial().isReplaceable()
+                || current.isAir()
+                || current.is(ModBlocks.SCULK_VEIN.get())
+                || current.is(Blocks.WATER) && fluid.isSource();
+    }
+
+    /** The block with one more vein face, or null when it has that face already or when nothing holds it. */
+    @Nullable
+    public static BlockState withFace(BlockState current, IWorld level, BlockPos pos, Direction face) {
+        BlockPos support = pos.relative(face);
+        boolean isVein = current.is(ModBlocks.SCULK_VEIN.get());
+        if (isVein && hasVeinFace(current, face) || !canAttachVeinTo(level, face, support, level.getBlockState(support))) {
+            return null;
+        }
+        BlockState vein = isVein ? current : ModBlocks.SCULK_VEIN.get().defaultBlockState()
+                .setValue(WATERLOGGED, current.getFluidState().isSource() && current.getFluidState().getType() == Fluids.WATER);
+        return vein.setValue(getFaceProperty(face), true);
     }
 
     @Override
@@ -260,8 +367,11 @@ public class SculkVeinBlock extends Block implements IWaterLoggable, SculkBehavi
                         Block.pushEntitiesUp(targetState, sculkState, (World) level, targetPos);
                     }
                     level.playSound(null, targetPos, ModSounds.SCULK_SPREAD.get(), SoundCategory.BLOCKS, 1.0F, 1.0F);
-                    spreadVeinsFromPosition(level, targetPos, sculkState);
+                    spreadAll(level, targetPos, sculkState, spreader.isWorldGeneration());
                     for (Direction d2 : Direction.values()) {
+                        if (d2 == dir.getOpposite()) {
+                            continue;
+                        }
                         BlockPos adj = targetPos.relative(d2);
                         BlockState adjState = level.getBlockState(adj);
                         if (adjState.is(ModBlocks.SCULK_VEIN.get())) {

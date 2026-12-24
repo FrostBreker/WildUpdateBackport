@@ -45,6 +45,22 @@ public final class WildNetwork {
                 WildLevelEventPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT)
         );
+        CHANNEL.registerMessage(
+                nextId++,
+                VibrationPacket.class,
+                VibrationPacket::encode,
+                VibrationPacket::decode,
+                VibrationPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+        );
+        CHANNEL.registerMessage(
+                nextId++,
+                GoatHornsPacket.class,
+                GoatHornsPacket::encode,
+                GoatHornsPacket::decode,
+                GoatHornsPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+        );
     }
 
     public static void sendToPlayer(ServerPlayerEntity player, Object packet) {

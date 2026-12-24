@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    {
+      "id": "cavesandcliffs:rooted_dirt",
+      "required": false
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package fr.frostbreker.wildupdate.client;
 
 import fr.frostbreker.wildupdate.WildUpdateMod;
+import fr.frostbreker.wildupdate.client.particle.VibrationParticle;
 import fr.frostbreker.wildupdate.client.particle.WildParticlesClient;
 import fr.frostbreker.wildupdate.client.renderer.AllayRenderer;
 import fr.frostbreker.wildupdate.client.renderer.FrogRenderer;
@@ -62,6 +63,11 @@ public final class WildClientSetup {
             ClientRegistry.bindTileEntityRenderer(ModTileEntities.SIGN.get(), SignTileEntityRenderer::new);
 
             ItemModelsProperties.register(
+                    ModItems.GOAT_HORN.get(),
+                    new ResourceLocation("tooting"),
+                    (stack, level, entity) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F
+            );
+            ItemModelsProperties.register(
                     ModItems.RECOVERY_COMPASS.get(),
                     new ResourceLocation("angle"),
                     new RecoveryCompassProperty()
@@ -77,6 +83,7 @@ public final class WildClientSetup {
         pm.register(ModParticles.SCULK_CHARGE.get(), WildParticlesClient.SculkChargeParticle.Provider::new);
         pm.register(ModParticles.SCULK_CHARGE_POP.get(), WildParticlesClient.SculkChargePopParticle.Provider::new);
         pm.register(ModParticles.SHRIEK.get(), WildParticlesClient.ShriekParticle.Provider::new);
+        pm.register(ModParticles.VIBRATION.get(), VibrationParticle.Provider::new);
         pm.register(ModParticles.SONIC_BOOM.get(), WildParticlesClient.SonicBoomParticle.Provider::new);
     }
 

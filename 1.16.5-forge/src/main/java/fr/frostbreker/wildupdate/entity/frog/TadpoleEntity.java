@@ -9,7 +9,6 @@ import net.minecraft.entity.ai.attributes.AttributeModifierMap;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.goal.PanicGoal;
 import net.minecraft.entity.ai.goal.RandomSwimmingGoal;
-import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.passive.fish.AbstractFishEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -43,8 +42,7 @@ public class TadpoleEntity extends AbstractFishEntity {
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new PanicGoal(this, 2.0D));
-        // 1.16.5 TemptGoal refuses mobs without ground or flying navigation (it throws), so a swimming version.
-        this.goalSelector.addGoal(1, new SwimTemptGoal(this, 1.25D, Ingredient.of(Items.SLIME_BALL)));
+        this.goalSelector.addGoal(1, new FollowFoodGoal(this, 1.25D, Ingredient.of(Items.SLIME_BALL)));
         this.goalSelector.addGoal(2, new RandomSwimmingGoal(this, 0.5D, 40));
     }
 
@@ -160,52 +158,5 @@ public class TadpoleEntity extends AbstractFishEntity {
     @Override
     protected boolean shouldDropExperience() {
         return false;
-    }
-
-    /** Swims toward a nearby player holding the item, like TemptGoal for 1.19 tadpoles. */
-    static final class SwimTemptGoal extends Goal {
-        private final TadpoleEntity mob;
-        private final double speed;
-        private final Ingredient items;
-        @Nullable
-        private PlayerEntity player;
-
-        SwimTemptGoal(TadpoleEntity mob, double speed, Ingredient items) {
-            this.mob = mob;
-            this.speed = speed;
-            this.items = items;
-            this.setFlags(java.util.EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-        }
-
-        @Override
-        public boolean canUse() {
-            this.player = this.mob.level.getNearestPlayer(this.mob, 10.0D);
-            return this.player != null && !this.player.isSpectator()
-                    && (this.items.test(this.player.getMainHandItem()) || this.items.test(this.player.getOffhandItem()));
-        }
-
-        @Override
-        public boolean canContinueToUse() {
-            return this.canUse();
-        }
-
-        @Override
-        public void stop() {
-            this.player = null;
-            this.mob.getNavigation().stop();
-        }
-
-        @Override
-        public void tick() {
-            if (this.player == null) {
-                return;
-            }
-            this.mob.getLookControl().setLookAt(this.player, (float) (this.mob.getMaxHeadYRot() + 20), (float) this.mob.getMaxHeadXRot());
-            if (this.mob.distanceToSqr(this.player) < 6.25D) {
-                this.mob.getNavigation().stop();
-            } else {
-                this.mob.getNavigation().moveTo(this.player, this.speed);
-            }
-        }
     }
 }

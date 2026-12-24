@@ -1,5 +1,8 @@
 package fr.frostbreker.wildupdate;
 
+import fr.frostbreker.wildupdate.init.ModLootFunctions;
+import fr.frostbreker.wildupdate.item.WaterBottleDispenseBehavior;
+import net.minecraft.item.Items;
 import fr.frostbreker.frostbackport.api.BackportCapabilities;
 import fr.frostbreker.frostbackport.api.WoodTypeApi;
 import fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers;
@@ -125,12 +128,14 @@ public class WildUpdateMod {
 
             WildNetwork.register();
             ModGameRules.register();
+            ModLootFunctions.register();
             ModCriteriaTriggers.register();
             ModBiomes.setupBiomes();
             ModWorldGen.setupWorldGen();
             SculkShriekerTileEntity.WARDEN_SUMMONER = WardenEntity::trySummonWarden;
             WardenSpawnTracker.WARDEN_CHECK = e -> e instanceof WardenEntity;
             registerParrotImitation();
+            DispenserBlock.registerBehavior(Items.POTION, new WaterBottleDispenseBehavior());
             DispenserBlock.registerBehavior(ModItems.MANGROVE_BOAT.get(), new WildBoatDispenseBehavior("mangrove", false));
             DispenserBlock.registerBehavior(ModItems.OAK_CHEST_BOAT.get(), new WildBoatDispenseBehavior("oak", true));
             DispenserBlock.registerBehavior(ModItems.SPRUCE_CHEST_BOAT.get(), new WildBoatDispenseBehavior("spruce", true));
