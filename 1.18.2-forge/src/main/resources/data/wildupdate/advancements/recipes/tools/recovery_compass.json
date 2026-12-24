@@ -1,0 +1,46 @@
+{
+  "advancements": [
+    {
+      "conditions": [
+        {
+          "type": "frostbackport:feature_enabled",
+          "feature": "wildupdate:ancient_city"
+        }
+      ],
+      "advancement": {
+        "parent": "minecraft:recipes/root",
+        "rewards": {
+          "recipes": [
+            "wildupdate:recovery_compass"
+          ]
+        },
+        "criteria": {
+          "has_echo_shard": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": {
+              "items": [
+                {
+                  "items": [
+                    "wildupdate:echo_shard"
+                  ]
+                }
+              ]
+            }
+          },
+          "has_the_recipe": {
+            "trigger": "minecraft:recipe_unlocked",
+            "conditions": {
+              "recipe": "wildupdate:recovery_compass"
+            }
+          }
+        },
+        "requirements": [
+          [
+            "has_echo_shard",
+            "has_the_recipe"
+          ]
+        ]
+      }
+    }
+  ]
+}

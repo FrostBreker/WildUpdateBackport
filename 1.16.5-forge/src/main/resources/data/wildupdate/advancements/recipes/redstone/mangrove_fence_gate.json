@@ -1,0 +1,44 @@
+{
+  "advancements": [
+    {
+      "conditions": [
+        {
+          "type": "frostbackport:feature_enabled",
+          "feature": "wildupdate:mangrove_swamp"
+        }
+      ],
+      "advancement": {
+        "parent": "minecraft:recipes/root",
+        "rewards": {
+          "recipes": [
+            "wildupdate:mangrove_fence_gate"
+          ]
+        },
+        "criteria": {
+          "has_mangrove_planks": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": {
+              "items": [
+                {
+                  "item": "wildupdate:mangrove_planks"
+                }
+              ]
+            }
+          },
+          "has_the_recipe": {
+            "trigger": "minecraft:recipe_unlocked",
+            "conditions": {
+              "recipe": "wildupdate:mangrove_fence_gate"
+            }
+          }
+        },
+        "requirements": [
+          [
+            "has_mangrove_planks",
+            "has_the_recipe"
+          ]
+        ]
+      }
+    }
+  ]
+}

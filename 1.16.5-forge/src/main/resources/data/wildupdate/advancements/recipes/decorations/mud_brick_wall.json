@@ -1,0 +1,44 @@
+{
+  "advancements": [
+    {
+      "conditions": [
+        {
+          "type": "frostbackport:feature_enabled",
+          "feature": "wildupdate:mangrove_swamp"
+        }
+      ],
+      "advancement": {
+        "parent": "minecraft:recipes/root",
+        "rewards": {
+          "recipes": [
+            "wildupdate:mud_brick_wall"
+          ]
+        },
+        "criteria": {
+          "has_mud_bricks": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": {
+              "items": [
+                {
+                  "item": "wildupdate:mud_bricks"
+                }
+              ]
+            }
+          },
+          "has_the_recipe": {
+            "trigger": "minecraft:recipe_unlocked",
+            "conditions": {
+              "recipe": "wildupdate:mud_brick_wall"
+            }
+          }
+        },
+        "requirements": [
+          [
+            "has_mud_bricks",
+            "has_the_recipe"
+          ]
+        ]
+      }
+    }
+  ]
+}

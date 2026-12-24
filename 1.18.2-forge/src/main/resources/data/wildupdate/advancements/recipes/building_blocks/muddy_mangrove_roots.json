@@ -1,0 +1,46 @@
+{
+  "advancements": [
+    {
+      "conditions": [
+        {
+          "type": "frostbackport:feature_enabled",
+          "feature": "wildupdate:mangrove_swamp"
+        }
+      ],
+      "advancement": {
+        "parent": "minecraft:recipes/root",
+        "rewards": {
+          "recipes": [
+            "wildupdate:muddy_mangrove_roots"
+          ]
+        },
+        "criteria": {
+          "has_mangrove_roots": {
+            "trigger": "minecraft:inventory_changed",
+            "conditions": {
+              "items": [
+                {
+                  "items": [
+                    "wildupdate:mangrove_roots"
+                  ]
+                }
+              ]
+            }
+          },
+          "has_the_recipe": {
+            "trigger": "minecraft:recipe_unlocked",
+            "conditions": {
+              "recipe": "wildupdate:muddy_mangrove_roots"
+            }
+          }
+        },
+        "requirements": [
+          [
+            "has_mangrove_roots",
+            "has_the_recipe"
+          ]
+        ]
+      }
+    }
+  ]
+}

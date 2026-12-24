@@ -1,0 +1,38 @@
+{
+  "conditions": [
+    {
+      "type": "wildupdate:feature_enabled",
+      "feature": "wildupdate:ancient_city"
+    }
+  ],
+  "parent": "minecraft:recipes/root",
+  "rewards": {
+    "recipes": [
+      "wildupdate:music_disc_5"
+    ]
+  },
+  "criteria": {
+    "has_disc_fragment_5": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "wildupdate:disc_fragment_5"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "wildupdate:music_disc_5"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_disc_fragment_5",
+      "has_the_recipe"
+    ]
+  ]
+}
