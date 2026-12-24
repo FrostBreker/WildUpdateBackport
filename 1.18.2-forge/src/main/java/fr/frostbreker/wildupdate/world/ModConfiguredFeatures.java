@@ -1,5 +1,10 @@
 package fr.frostbreker.wildupdate.world;
 
+import java.util.List;
+import net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.WeightedPlacedFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.data.worldgen.placement.PlacementUtils;
 import fr.frostbreker.wildupdate.WildUpdateMod;
 import fr.frostbreker.wildupdate.init.ModFeatures;
 import net.minecraft.core.Registry;
@@ -31,6 +36,13 @@ public final class ModConfiguredFeatures {
     public static final RegistryObject<ConfiguredFeature<?, ?>> TALL_MANGROVE =
             CONFIGURED_FEATURES.register("tall_mangrove", () ->
                     new ConfiguredFeature<>(ModFeatures.TALL_MANGROVE_TREE.get(), FeatureConfiguration.NONE));
+
+    /** What grows in a mangrove swamp: 85 % tall mangroves. */
+    public static final RegistryObject<ConfiguredFeature<?, ?>> MANGROVE_VEGETATION =
+            CONFIGURED_FEATURES.register("mangrove_vegetation", () ->
+                    new ConfiguredFeature<>(Feature.RANDOM_SELECTOR, new RandomFeatureConfiguration(
+                            List.of(new WeightedPlacedFeature(PlacementUtils.inlinePlaced(TALL_MANGROVE.getHolder().orElseThrow()), 0.85F)),
+                            PlacementUtils.inlinePlaced(MANGROVE.getHolder().orElseThrow()))));
 
     public static final RegistryObject<ConfiguredFeature<?, ?>> DISK_GRASS =
             CONFIGURED_FEATURES.register("disk_grass", () ->

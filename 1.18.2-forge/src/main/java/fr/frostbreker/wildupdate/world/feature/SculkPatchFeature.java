@@ -19,6 +19,11 @@ import net.minecraft.world.level.material.Fluids;
 import java.util.Random;
 
 public class SculkPatchFeature extends Feature<NoneFeatureConfiguration> {
+    private static final int CHARGE_COUNT = 10;
+    private static final int AMOUNT_PER_CHARGE = 32;
+    private static final int SPREAD_ATTEMPTS = 64;
+    private static final float CATALYST_CHANCE = 0.5F;
+
     private final int extraRareGrowthsMin;
     private final int extraRareGrowthsMax;
 
@@ -33,85 +38,34 @@ public class SculkPatchFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = context.level();
         BlockPos origin = context.origin();
         if (!canSpreadFrom(level, origin)) {
-            // Snap to nearest cave floor/wall within +/-8 blocks so Deep Dark caves are heavily blanketed in Sculk
-            BlockPos found = null;
-            for (int dy = 1; dy <= 8; dy++) {
-                BlockPos up = origin.above(dy);
-                if (canSpreadFrom(level, up)) {
-                    found = up;
-                    break;
-                }
-                BlockPos down = origin.below(dy);
-                if (canSpreadFrom(level, down)) {
-                    found = down;
-                    break;
-                }
-            }
-            if (found == null) {
-                return false;
-            }
-            origin = found;
+            return false;
         }
 
         Random random = context.random();
         SculkSpreader spreader = SculkSpreader.createWorldGenSpreader();
-
-        int chargeCount = 10;
-        int amountPerCharge = 32;
-        int spreadAttempts = 64;
-        int spreadRounds = 1;
-        int growthRounds = 1;
-        float catalystChance = 0.04F;
-
-        // Seed sculk carpet directly under origin if replaceable so Deep Dark & Ancient City floors are richly carpeted
-        BlockPos seedBelow = origin.below();
-        if (level.getBlockState(seedBelow).is(fr.frostbreker.wildupdate.init.ModTags.Blocks.SCULK_REPLACEABLE_WORLD_GEN)) {
-            level.setBlock(seedBelow, ModBlocks.SCULK.get().defaultBlockState(), 3);
+        for (int charge = 0; charge < CHARGE_COUNT; charge++) {
+            spreader.addCursors(origin, AMOUNT_PER_CHARGE);
         }
-
-        int totalRounds = spreadRounds + growthRounds;
-        for (int round = 0; round < totalRounds; round++) {
-            for (int c = 0; c < chargeCount; c++) {
-                spreader.addCursors(origin, amountPerCharge);
-            }
-            boolean spreadVeins = round < spreadRounds;
-            for (int step = 0; step < spreadAttempts; step++) {
-                spreader.updateCursors(level, origin, random, spreadVeins);
-            }
-            spreader.clear();
+        for (int attempt = 0; attempt < SPREAD_ATTEMPTS; attempt++) {
+            spreader.updateCursors(level, origin, random, true);
         }
+        spreader.clear();
 
         BlockPos below = origin.below();
-        if (random.nextFloat() <= catalystChance
-                && level.getBlockState(below).isCollisionShapeFullBlock(level, below)
-                && !hasNearbySculkGrowth(level, origin, 7)) {
+        if (random.nextFloat() <= CATALYST_CHANCE && level.getBlockState(below).isCollisionShapeFullBlock(level, below)) {
             level.setBlock(origin, ModBlocks.SCULK_CATALYST.get().defaultBlockState(), 3);
         }
 
-        int extra = extraRareGrowthsMax > extraRareGrowthsMin
-                ? extraRareGrowthsMin + random.nextInt(extraRareGrowthsMax - extraRareGrowthsMin + 1)
-                : extraRareGrowthsMin;
-        for (int i = 0; i < extra; i++) {
-            if (random.nextFloat() > 0.15F) continue;
-            BlockPos pos = origin.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3);
+        int shriekers = this.extraRareGrowthsMin + random.nextInt(this.extraRareGrowthsMax - this.extraRareGrowthsMin + 1);
+        for (int i = 0; i < shriekers; i++) {
+            BlockPos pos = origin.offset(random.nextInt(5) - 2, 0, random.nextInt(5) - 2);
             if (level.getBlockState(pos).isAir()
-                    && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)
-                    && !hasNearbySculkGrowth(level, pos, 7)) {
+                    && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
                 level.setBlock(pos, ModBlocks.SCULK_SHRIEKER.get().defaultBlockState()
                         .setValue(SculkShriekerBlock.CAN_SUMMON, true), 3);
             }
         }
         return true;
-    }
-
-    private static boolean hasNearbySculkGrowth(LevelAccessor level, BlockPos center, int radius) {
-        for (BlockPos check : BlockPos.betweenClosed(center.offset(-radius, -2, -radius), center.offset(radius, 2, radius))) {
-            BlockState s = level.getBlockState(check);
-            if (s.is(Blocks.SCULK_SENSOR) || s.is(ModBlocks.SCULK_SHRIEKER.get()) || s.is(ModBlocks.SCULK_CATALYST.get())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static boolean canSpreadFrom(LevelAccessor level, BlockPos pos) {

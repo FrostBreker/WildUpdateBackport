@@ -57,6 +57,11 @@ public final class WildClientSetup {
             BlockEntityRenderers.register(ModBlockEntities.SIGN.get(), SignRenderer::new);
 
             ItemProperties.register(
+                    ModItems.GOAT_HORN.get(),
+                    new ResourceLocation("tooting"),
+                    (stack, level, entity, seed) -> entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F
+            );
+            ItemProperties.register(
                     ModItems.RECOVERY_COMPASS.get(),
                     new ResourceLocation("angle"),
                     new RecoveryCompassProperty()

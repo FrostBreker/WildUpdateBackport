@@ -8,13 +8,23 @@
     "PointedDripstoneBlockMixin",
     "RamTargetMixin",
     "SculkSensorBlockMixin",
+    "SculkSensorBlockEntityMixin",
+    "VibrationListenerMixin",
+    "LivingEntityAccessor",
+    "GoatMixin",
     "OverworldBiomeBuilderMixin",
     "SurfaceRuleDataMixin",
     "WoodlandMansionPieceMixin",
-    "JigsawPlacementMixin"
+    "JigsawPlacementMixin",
+    "BeardifierMixin",
+    "ConfiguredStructureFeatureMixin",
+    "NoiseChunkMixin",
+    "NoiseBasedAquiferMixin"
   ],
   "client": [
-    "LightTextureMixin"
+    "LightTextureMixin",
+    "GoatModelMixin",
+    "HumanoidModelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

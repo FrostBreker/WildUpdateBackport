@@ -2,17 +2,22 @@ package fr.frostbreker.wildupdate.event;
 
 import fr.frostbreker.frostbackport.api.BackportCapabilities;
 import fr.frostbreker.wildupdate.WildUpdateMod;
+import fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers;
+import fr.frostbreker.wildupdate.entity.GoatHorns;
 import fr.frostbreker.wildupdate.entity.allay.AllayEntity;
 import fr.frostbreker.wildupdate.entity.frog.FrogEntity;
-import fr.frostbreker.wildupdate.entity.frog.FrogVariant;
 import fr.frostbreker.wildupdate.init.ModEntities;
+import fr.frostbreker.wildupdate.init.ModGameEvents;
 import fr.frostbreker.wildupdate.init.ModItems;
 import fr.frostbreker.wildupdate.world.biome.ModBiomes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.goat.Goat;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.MagmaCube;
 import net.minecraft.world.entity.monster.Monster;
@@ -29,6 +34,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BiomeLoadingEvent;
 import net.minecraftforge.event.world.BlockEvent;
@@ -69,13 +75,25 @@ public class WildEntityEvents {
     }
 
     @SubscribeEvent
+    public void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof Goat goat && event.getPlayer() instanceof ServerPlayer player) {
+            GoatHorns.sendTo(player, goat);
+        }
+    }
+
+    @SubscribeEvent
+    public void onItemPickup(PlayerEvent.ItemPickupEvent event) {
+        ItemEntity item = event.getOriginalEntity();
+        if (event.getPlayer() instanceof ServerPlayer player && item.getThrower() != null
+                && player.getLevel().getEntity(item.getThrower()) instanceof AllayEntity) {
+            ModCriteriaTriggers.ALLAY_DELIVER_ITEM.trigger(player);
+        }
+    }
+
+    @SubscribeEvent
     public void onNoteBlockPlay(NoteBlockEvent.Play event) {
-        if (event.getWorld() instanceof Level level && !level.isClientSide) {
-            BlockPos pos = event.getPos();
-            List<AllayEntity> allays = level.getEntitiesOfClass(AllayEntity.class, new AABB(pos).inflate(16.0D));
-            for (AllayEntity allay : allays) {
-                allay.hearNoteblock(pos);
-            }
+        if (event.getWorld() instanceof ServerLevel level) {
+            level.gameEvent(ModGameEvents.NOTE_BLOCK_PLAY, event.getPos());
         }
     }
 
@@ -122,13 +140,13 @@ public class WildEntityEvents {
     @SubscribeEvent
     public void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (!event.getWorld().isClientSide
-                && event.getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp
+                && event.getPlayer() instanceof ServerPlayer sp
                 && event.getItemStack().is(Items.LEAD)
                 && event.getTarget() instanceof FrogEntity frog) {
             switch (frog.getVariant()) {
-                case TEMPERATE -> fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers.LEASH_FROG_TEMPERATE.trigger(sp);
-                case WARM -> fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers.LEASH_FROG_WARM.trigger(sp);
-                case COLD -> fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers.LEASH_FROG_COLD.trigger(sp);
+                case TEMPERATE -> ModCriteriaTriggers.LEASH_FROG_TEMPERATE.trigger(sp);
+                case WARM -> ModCriteriaTriggers.LEASH_FROG_WARM.trigger(sp);
+                case COLD -> ModCriteriaTriggers.LEASH_FROG_COLD.trigger(sp);
             }
         }
     }

@@ -1,5 +1,7 @@
 package fr.frostbreker.wildupdate;
 
+import fr.frostbreker.wildupdate.item.WaterBottleDispenseBehavior;
+import net.minecraft.world.item.Items;
 import fr.frostbreker.frostbackport.api.BackportCapabilities;
 import fr.frostbreker.frostbackport.api.WoodTypeApi;
 import fr.frostbreker.wildupdate.advancement.ModCriteriaTriggers;
@@ -153,6 +155,9 @@ public class WildUpdateMod {
             DispenserBlock.registerBehavior(ModItems.ACACIA_CHEST_BOAT.get(), new WildBoatDispenseBehavior("acacia", true));
             DispenserBlock.registerBehavior(ModItems.DARK_OAK_CHEST_BOAT.get(), new WildBoatDispenseBehavior("dark_oak", true));
             DispenserBlock.registerBehavior(ModItems.MANGROVE_CHEST_BOAT.get(), new WildBoatDispenseBehavior("mangrove", true));
+
+            // A dispenser pours a water bottle on dirt to make mud
+            DispenserBlock.registerBehavior(Items.POTION, new WaterBottleDispenseBehavior());
 
             // Spawn placements
             SpawnPlacements.register(

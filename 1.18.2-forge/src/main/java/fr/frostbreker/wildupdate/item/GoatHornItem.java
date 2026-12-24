@@ -1,6 +1,7 @@
 package fr.frostbreker.wildupdate.item;
 
 import fr.frostbreker.frostbackport.api.CreativeVisibilityHelper;
+import fr.frostbreker.wildupdate.init.ModGameEvents;
 import fr.frostbreker.wildupdate.init.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
@@ -19,8 +20,8 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-import javax.annotation.Nullable;
 import java.util.List;
+import javax.annotation.Nullable;
 
 public class GoatHornItem extends Item {
     public static final String TAG_INSTRUMENT = "instrument";
@@ -72,7 +73,7 @@ public class GoatHornItem extends Item {
         player.startUsingItem(hand);
         float volume = GoatHornInstrument.RANGE / 16.0F;
         level.playSound(player, player, instrument.getSound(), SoundSource.RECORDS, volume, 1.0F);
-        // Note: GameEvent.INSTRUMENT_PLAY will be emitted here in Phase D
+        level.gameEvent(player, ModGameEvents.INSTRUMENT_PLAY, player.blockPosition());
         player.getCooldowns().addCooldown(this, GoatHornInstrument.USE_DURATION);
         player.awardStat(Stats.ITEM_USED.get(this));
         return InteractionResultHolder.consume(stack);
@@ -83,8 +84,9 @@ public class GoatHornItem extends Item {
         return GoatHornInstrument.USE_DURATION;
     }
 
+    /** The tooting model places the horn by itself in first person, like the spyglass; a mixin raises the arm. */
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.BOW;
+        return UseAnim.SPYGLASS;
     }
 }

@@ -6,7 +6,10 @@ import fr.frostbreker.wildupdate.init.ModBlocks;
 import fr.frostbreker.wildupdate.init.ModTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.VineBlock;
@@ -14,21 +17,43 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.TreeFeature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.levelgen.feature.treedecorators.BeehiveDecorator;
 import net.minecraft.world.level.material.Fluids;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Queue;
 import java.util.Random;
 import java.util.Set;
 
 /**
- * Ports vanilla 1.19 Mangrove & Tall Mangrove tree generation
- * (MangroveRootPlacer + UpwardsBranchingTrunkPlacer + RandomSpreadFoliagePlacer + AttachedToLeavesDecorator).
+ * The 1.19 mangroves, which 1.18.2's tree feature cannot describe: a trunk standing on stilts, branches that climb
+ * away from it, scattered leaves, then vines, hanging propagules and, rarely, a bee nest.
  */
 public class MangroveTreeFeature extends Feature<NoneFeatureConfiguration> {
+    private static final int UPDATE_FLAGS = Block.UPDATE_ALL | Block.UPDATE_KNOWN_SHAPE;
+    private static final int MAX_ROOT_WIDTH = 8;
+    private static final int MAX_ROOT_LENGTH = 15;
+    private static final float ROOT_SKEW_CHANCE = 0.2F;
+    private static final float MOSS_CHANCE = 0.5F;
+    private static final float BRANCH_CHANCE = 0.5F;
+    private static final int LEAF_ATTEMPTS = 70;
+    private static final int LEAF_RADIUS = 3;
+    private static final int LEAF_HEIGHT = 2;
+    private static final float VINE_CHANCE = 0.125F;
+    private static final int VINE_LENGTH = 4;
+    private static final float PROPAGULE_CHANCE = 0.14F;
+    private static final BeehiveDecorator BEE_NEST = new BeehiveDecorator(0.01F);
+
     private final boolean tall;
 
     public MangroveTreeFeature(Codec<NoneFeatureConfiguration> codec, boolean tall) {
@@ -42,180 +67,250 @@ public class MangroveTreeFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos origin = context.origin();
         Random random = context.random();
 
-        int trunkOffsetY = tall ? (3 + random.nextInt(5)) : (1 + random.nextInt(3));
-        BlockPos trunkOrigin = origin.above(trunkOffsetY);
-
-        // Verify root column from origin to trunkOrigin
-        for (int y = 0; y <= trunkOffsetY; y++) {
-            BlockPos check = origin.above(y);
-            if (!canRootGrowThrough(level.getBlockState(check))) {
-                return false;
-            }
+        int height = this.tall
+                ? 4 + random.nextInt(2) + random.nextInt(10)
+                : 2 + random.nextInt(2) + random.nextInt(5);
+        BlockPos trunk = origin.above(this.tall ? Mth.nextInt(random, 3, 7) : Mth.nextInt(random, 1, 3));
+        if (origin.getY() < level.getMinBuildHeight() + 1 || trunk.getY() + height + 1 > level.getMaxBuildHeight()
+                || !hasRoom(level, trunk, height)) {
+            return false;
         }
 
-        int baseHeight = tall ? 4 : 2;
-        int heightRandA = 1;
-        int heightRandB = tall ? 9 : 4;
-        int trunkHeight = baseHeight + random.nextInt(heightRandA + 1) + random.nextInt(heightRandB + 1);
-
-        // Place roots in 4 horizontal directions
-        List<BlockPos> rootPositions = new ArrayList<>();
-        rootPositions.add(trunkOrigin.below());
-        for (Direction dir : Direction.Plane.HORIZONTAL) {
-            BlockPos start = trunkOrigin.relative(dir);
-            if (!simulateRoots(level, random, start, dir, trunkOrigin, rootPositions, 0)) {
-                return false;
-            }
+        List<BlockPos> roots = findRoots(level, random, origin, trunk);
+        if (roots == null) {
+            return false;
+        }
+        for (BlockPos root : roots) {
+            placeRoot(level, random, root);
         }
 
-        // Commit root blocks
-        for (BlockPos rootPos : rootPositions) {
-            placeRootBlock(level, random, rootPos);
+        Set<BlockPos> logs = new LinkedHashSet<>();
+        List<BlockPos> leafCentres = placeTrunk(level, random, trunk, height, logs);
+        Set<BlockPos> leaves = new LinkedHashSet<>();
+        for (BlockPos centre : leafCentres) {
+            placeLeaves(level, random, centre, leaves);
         }
-
-        // UpwardsBranchingTrunkPlacer
-        List<BlockPos> foliageCenters = new ArrayList<>();
-        for (int i = 0; i < trunkHeight; i++) {
-            BlockPos logPos = trunkOrigin.above(i);
-            placeLog(level, logPos);
-            if (i < trunkHeight - 1 && random.nextFloat() < 0.5F) {
-                Direction branchDir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-                int branchSteps = 1 + random.nextInt(tall ? 6 : 4);
-                int branchLen = random.nextInt(2);
-                BlockPos.MutableBlockPos cursor = logPos.mutable();
-                int climbed = 0;
-                for (int s = 0; s < branchSteps; s++) {
-                    cursor.move(branchDir);
-                    if (s >= branchLen) {
-                        cursor.move(Direction.UP);
-                        climbed++;
-                    }
-                    if (!canLogGrowThrough(level.getBlockState(cursor))) {
-                        break;
-                    }
-                    placeLog(level, cursor.immutable());
-                    foliageCenters.add(cursor.immutable());
-                }
-                if (climbed > 1) {
-                    foliageCenters.add(cursor.immutable());
-                    foliageCenters.add(cursor.below(2).immutable());
-                }
-            }
+        if (logs.isEmpty() && leaves.isEmpty()) {
+            return false;
         }
-        foliageCenters.add(trunkOrigin.above(trunkHeight));
+        updateLeafDistances(level, logs, leaves);
 
-        // RandomSpreadFoliagePlacer (radius 3, height 2, 70 attempts)
-        Set<BlockPos> placedLeaves = new HashSet<>();
-        for (BlockPos center : foliageCenters) {
-            for (int attempt = 0; attempt < 70; attempt++) {
-                int dx = random.nextInt(4) - random.nextInt(4);
-                int dy = random.nextInt(3) - random.nextInt(3);
-                int dz = random.nextInt(4) - random.nextInt(4);
-                BlockPos leafPos = center.offset(dx, dy, dz);
-                BlockState existing = level.getBlockState(leafPos);
-                if (existing.isAir() || existing.getMaterial().isReplaceable()) {
-                    BlockState leaf = ModBlocks.MANGROVE_LEAVES.get().defaultBlockState()
-                            .setValue(LeavesBlock.DISTANCE, 1)
-                            .setValue(LeavesBlock.PERSISTENT, false);
-                    level.setBlock(leafPos, leaf, 2);
-                    placedLeaves.add(leafPos.immutable());
-                }
-            }
+        List<BlockPos> sortedLogs = sortedByHeight(logs);
+        List<BlockPos> sortedLeaves = sortedByHeight(leaves);
+        for (BlockPos leaf : sortedLeaves) {
+            hangVines(level, random, leaf);
         }
-
-        // AttachedToLeavesDecorator (14% chance, exclusion radius XZ 1, 2 empty blocks below)
-        List<BlockPos> shuffledLeaves = new ArrayList<>(placedLeaves);
-        Collections.shuffle(shuffledLeaves, random);
-        Set<BlockPos> excluded = new HashSet<>();
-        for (BlockPos leafPos : shuffledLeaves) {
-            BlockPos below = leafPos.below();
-            if (!excluded.contains(below)
-                    && random.nextFloat() < 0.14F
-                    && level.getBlockState(below).isAir()
-                    && level.getBlockState(below.below()).isAir()) {
-                int age = random.nextInt(5);
-                level.setBlock(below, MangrovePropaguleBlock.createNewHangingPropagule(age), 2);
-                for (int ex = -1; ex <= 1; ex++) {
-                    for (int ez = -1; ez <= 1; ez++) {
-                        excluded.add(below.offset(ex, 0, ez));
-                    }
-                }
-            }
-            // LeaveVineDecorator (12.5%)
-            if (random.nextFloat() < 0.125F) {
-                Direction vineDir = Direction.Plane.HORIZONTAL.getRandomDirection(random);
-                BlockPos vinePos = leafPos.relative(vineDir);
-                if (level.getBlockState(vinePos).isAir()) {
-                    BlockState vineState = Blocks.VINE.defaultBlockState()
-                            .setValue(VineBlock.getPropertyForFace(vineDir.getOpposite()), true);
-                    for (int v = 0; v < 4 && level.getBlockState(vinePos.below(v)).isAir(); v++) {
-                        level.setBlock(vinePos.below(v), vineState, 2);
-                    }
-                }
-            }
+        hangPropagules(level, random, sortedLeaves);
+        if (!sortedLogs.isEmpty()) {
+            BEE_NEST.place(level, (pos, state) -> level.setBlock(pos, state, UPDATE_FLAGS), random, sortedLogs, sortedLeaves);
         }
-
         return true;
     }
 
-    private boolean simulateRoots(WorldGenLevel level, Random random, BlockPos pos, Direction dir,
-                                  BlockPos trunkOrigin, List<BlockPos> out, int length) {
-        if (length >= 15 || out.size() > 64) {
+    /** The trunk must be free over its whole height, and two blocks around its top. */
+    private boolean hasRoom(WorldGenLevel level, BlockPos trunk, int height) {
+        int narrowPart = this.tall ? 3 : 2;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = 0; y <= height + 1; y++) {
+            int radius = y < narrowPart ? 0 : 2;
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    pos.setWithOffset(trunk, x, y, z);
+                    if (!canPlaceLog(level, pos) && !level.getBlockState(pos).is(BlockTags.LOGS)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /** All the root positions, or null when a root has no place or gets too long before touching the ground. */
+    private static List<BlockPos> findRoots(WorldGenLevel level, Random random, BlockPos origin, BlockPos trunk) {
+        for (BlockPos pos = origin; pos.getY() < trunk.getY(); pos = pos.above()) {
+            if (!canPlaceRoot(level, pos)) {
+                return null;
+            }
+        }
+        List<BlockPos> roots = new ArrayList<>();
+        roots.add(trunk.below());
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            BlockPos start = trunk.relative(direction);
+            List<BlockPos> branch = new ArrayList<>();
+            if (!followRoot(level, random, start, direction, trunk, branch, 0)) {
+                return null;
+            }
+            roots.addAll(branch);
+            roots.add(start);
+        }
+        return roots;
+    }
+
+    private static boolean followRoot(WorldGenLevel level, Random random, BlockPos pos, Direction direction, BlockPos trunk, List<BlockPos> branch, int length) {
+        if (length == MAX_ROOT_LENGTH || branch.size() > MAX_ROOT_LENGTH) {
             return false;
         }
-        BlockState state = level.getBlockState(pos);
-        if (!canRootGrowThrough(state)) {
-            return true;
+        for (BlockPos next : nextRoots(random, pos, direction, trunk)) {
+            if (canPlaceRoot(level, next)) {
+                branch.add(next);
+                if (!followRoot(level, random, next, direction, trunk, branch, length + 1)) {
+                    return false;
+                }
+            }
         }
-        out.add(pos.immutable());
+        return true;
+    }
 
+    private static List<BlockPos> nextRoots(Random random, BlockPos pos, Direction direction, BlockPos trunk) {
         BlockPos below = pos.below();
-        if (!canRootGrowThrough(level.getBlockState(below))) {
-            return true;
+        BlockPos beside = pos.relative(direction);
+        int distance = pos.distManhattan(trunk);
+        if (distance > MAX_ROOT_WIDTH) {
+            return List.of(below);
         }
-
-        int horizDist = Math.abs(pos.getX() - trunkOrigin.getX()) + Math.abs(pos.getZ() - trunkOrigin.getZ());
-        if (horizDist > 8) {
-            return simulateRoots(level, random, below, dir, trunkOrigin, out, length + 1);
-        } else if (horizDist > 5) {
-            if (random.nextFloat() < 0.2F) {
-                return simulateRoots(level, random, below.relative(dir), dir, trunkOrigin, out, length + 1);
-            }
-            return simulateRoots(level, random, below, dir, trunkOrigin, out, length + 1);
-        } else {
-            if (random.nextFloat() < 0.2F) {
-                return simulateRoots(level, random, below, dir, trunkOrigin, out, length + 1);
-            }
-            BlockPos next = random.nextBoolean() ? pos.relative(dir) : below;
-            return simulateRoots(level, random, next, dir, trunkOrigin, out, length + 1);
+        boolean skewed = random.nextFloat() < ROOT_SKEW_CHANCE;
+        if (distance > MAX_ROOT_WIDTH - 3) {
+            return skewed ? List.of(below, beside.below()) : List.of(below);
         }
+        return skewed || !random.nextBoolean() ? List.of(below) : List.of(beside);
     }
 
-    private static void placeRootBlock(WorldGenLevel level, Random random, BlockPos pos) {
-        BlockState existing = level.getBlockState(pos);
-        if (existing.is(ModBlocks.MUD.get()) || existing.is(ModBlocks.MUDDY_MANGROVE_ROOTS.get())) {
-            level.setBlock(pos, ModBlocks.MUDDY_MANGROVE_ROOTS.get().defaultBlockState(), 2);
-        } else {
-            boolean water = existing.getFluidState().getType() == Fluids.WATER;
+    private static void placeRoot(WorldGenLevel level, Random random, BlockPos pos) {
+        BlockState current = level.getBlockState(pos);
+        if (current.is(ModBlocks.MUD.get()) || current.is(ModBlocks.MUDDY_MANGROVE_ROOTS.get())) {
+            level.setBlock(pos, ModBlocks.MUDDY_MANGROVE_ROOTS.get().defaultBlockState(), UPDATE_FLAGS);
+        } else if (canPlaceRoot(level, pos)) {
             level.setBlock(pos, ModBlocks.MANGROVE_ROOTS.get().defaultBlockState()
-                    .setValue(BlockStateProperties.WATERLOGGED, water), 2);
-            if (!water && random.nextFloat() < 0.5F && level.getBlockState(pos.above()).isAir()) {
-                level.setBlock(pos.above(), Blocks.MOSS_CARPET.defaultBlockState(), 2);
+                    .setValue(BlockStateProperties.WATERLOGGED, current.getFluidState().getType() == Fluids.WATER), UPDATE_FLAGS);
+            BlockPos above = pos.above();
+            if (random.nextFloat() < MOSS_CHANCE && level.getBlockState(above).isAir()) {
+                level.setBlock(above, Blocks.MOSS_CARPET.defaultBlockState(), UPDATE_FLAGS);
             }
         }
     }
 
-    private static void placeLog(WorldGenLevel level, BlockPos pos) {
-        if (canLogGrowThrough(level.getBlockState(pos))) {
-            level.setBlock(pos, ModBlocks.MANGROVE_LOG.get().defaultBlockState(), 2);
+    /** Places the trunk and its branches; returns the places leaves grow around. */
+    private List<BlockPos> placeTrunk(WorldGenLevel level, Random random, BlockPos trunk, int height, Set<BlockPos> logs) {
+        List<BlockPos> leafCentres = new ArrayList<>();
+        for (int y = 0; y < height; y++) {
+            BlockPos pos = trunk.above(y);
+            if (placeLog(level, pos, logs) && y < height - 1 && random.nextFloat() < BRANCH_CHANCE) {
+                Direction direction = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+                int start = Math.max(0, random.nextInt(2) - random.nextInt(2) - 1);
+                int steps = Mth.nextInt(random, 1, this.tall ? 6 : 4);
+                placeBranch(level, pos, direction, start, steps, height, logs, leafCentres);
+            }
+        }
+        leafCentres.add(trunk.above(height));
+        return leafCentres;
+    }
+
+    private static void placeBranch(WorldGenLevel level, BlockPos base, Direction direction, int start, int steps, int height,
+                                    Set<BlockPos> logs, List<BlockPos> leafCentres) {
+        BlockPos end = base.above(start);
+        BlockPos pos = base;
+        for (int climb = start; climb < height && steps > 0; climb++, steps--) {
+            if (climb < 1) {
+                continue;
+            }
+            pos = new BlockPos(pos.getX(), base.getY() + climb, pos.getZ()).relative(direction);
+            end = placeLog(level, pos, logs) ? pos.above() : pos;
+            leafCentres.add(pos);
+        }
+        if (end.getY() - base.getY() > 1) {
+            leafCentres.add(end);
+            leafCentres.add(end.below(2));
         }
     }
 
-    private static boolean canRootGrowThrough(BlockState state) {
-        return state.isAir() || state.is(Blocks.WATER) || state.is(ModTags.Blocks.MANGROVE_ROOTS_CAN_GROW_THROUGH);
+    private static boolean placeLog(WorldGenLevel level, BlockPos pos, Set<BlockPos> logs) {
+        if (!canPlaceLog(level, pos)) {
+            return false;
+        }
+        level.setBlock(pos, ModBlocks.MANGROVE_LOG.get().defaultBlockState(), UPDATE_FLAGS);
+        logs.add(pos.immutable());
+        return true;
     }
 
-    private static boolean canLogGrowThrough(BlockState state) {
-        return state.isAir() || state.is(Blocks.WATER) || state.is(ModTags.Blocks.MANGROVE_LOGS_CAN_GROW_THROUGH);
+    private static void placeLeaves(WorldGenLevel level, Random random, BlockPos centre, Set<BlockPos> leaves) {
+        for (int attempt = 0; attempt < LEAF_ATTEMPTS; attempt++) {
+            BlockPos pos = centre.offset(
+                    random.nextInt(LEAF_RADIUS) - random.nextInt(LEAF_RADIUS),
+                    random.nextInt(LEAF_HEIGHT) - random.nextInt(LEAF_HEIGHT),
+                    random.nextInt(LEAF_RADIUS) - random.nextInt(LEAF_RADIUS));
+            if (TreeFeature.validTreePos(level, pos)) {
+                level.setBlock(pos, ModBlocks.MANGROVE_LEAVES.get().defaultBlockState(), UPDATE_FLAGS);
+                leaves.add(pos);
+            }
+        }
+    }
+
+    /** Leaves know how far the nearest log is, and decay beyond 6 blocks. */
+    private static void updateLeafDistances(WorldGenLevel level, Set<BlockPos> logs, Set<BlockPos> leaves) {
+        Map<BlockPos, Integer> distances = new HashMap<>();
+        Queue<BlockPos> queue = new ArrayDeque<>();
+        for (BlockPos log : logs) {
+            distances.put(log, 0);
+            queue.add(log);
+        }
+        while (!queue.isEmpty()) {
+            BlockPos pos = queue.remove();
+            int distance = distances.get(pos) + 1;
+            for (Direction direction : Direction.values()) {
+                BlockPos next = pos.relative(direction);
+                if (distance < LeavesBlock.DECAY_DISTANCE && leaves.contains(next) && !distances.containsKey(next)) {
+                    distances.put(next, distance);
+                    queue.add(next);
+                    BlockState state = level.getBlockState(next);
+                    if (state.hasProperty(LeavesBlock.DISTANCE)) {
+                        level.setBlock(next, state.setValue(LeavesBlock.DISTANCE, distance), UPDATE_FLAGS);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void hangVines(WorldGenLevel level, Random random, BlockPos leaf) {
+        for (Direction side : new Direction[]{Direction.WEST, Direction.EAST, Direction.NORTH, Direction.SOUTH}) {
+            if (random.nextFloat() >= VINE_CHANCE) {
+                continue;
+            }
+            BlockState vine = Blocks.VINE.defaultBlockState().setValue(VineBlock.getPropertyForFace(side.getOpposite()), true);
+            BlockPos pos = leaf.relative(side);
+            for (int length = 0; length <= VINE_LENGTH && level.getBlockState(pos).isAir(); length++) {
+                level.setBlock(pos, vine, UPDATE_FLAGS);
+                pos = pos.below();
+            }
+        }
+    }
+
+    private static void hangPropagules(WorldGenLevel level, Random random, List<BlockPos> leaves) {
+        List<BlockPos> shuffled = new ArrayList<>(leaves);
+        Collections.shuffle(shuffled, random);
+        Set<BlockPos> tooClose = new HashSet<>();
+        for (BlockPos leaf : shuffled) {
+            BlockPos pos = leaf.below();
+            if (!tooClose.contains(pos) && random.nextFloat() < PROPAGULE_CHANCE
+                    && level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isAir()) {
+                for (BlockPos near : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 0, 1))) {
+                    tooClose.add(near.immutable());
+                }
+                level.setBlock(pos, MangrovePropaguleBlock.createNewHangingPropagule(random.nextInt(5)), UPDATE_FLAGS);
+            }
+        }
+    }
+
+    private static List<BlockPos> sortedByHeight(Set<BlockPos> positions) {
+        List<BlockPos> sorted = new ArrayList<>(positions);
+        sorted.sort(Comparator.comparingInt(BlockPos::getY));
+        return sorted;
+    }
+
+    private static boolean canPlaceRoot(WorldGenLevel level, BlockPos pos) {
+        return TreeFeature.validTreePos(level, pos) || level.getBlockState(pos).is(ModTags.Blocks.MANGROVE_ROOTS_CAN_GROW_THROUGH);
+    }
+
+    private static boolean canPlaceLog(WorldGenLevel level, BlockPos pos) {
+        return TreeFeature.validTreePos(level, pos) || level.getBlockState(pos).is(ModTags.Blocks.MANGROVE_LOGS_CAN_GROW_THROUGH);
     }
 }

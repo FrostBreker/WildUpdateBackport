@@ -24,9 +24,9 @@ public class SculkCatalystBlockEntity extends BlockEntity {
     public void onEntityDieNearby(ServerLevel level, BlockPos deathPos, int xp) {
         if (xp > 0) {
             this.sculkSpreader.addCursors(deathPos, xp);
-            SculkCatalystBlock.bloom(level, this.worldPosition, this.getBlockState(), level.getRandom());
-            this.setChanged();
         }
+        SculkCatalystBlock.bloom(level, this.worldPosition, this.getBlockState(), level.getRandom());
+        this.setChanged();
     }
 
     public SculkSpreader getSculkSpreader() {

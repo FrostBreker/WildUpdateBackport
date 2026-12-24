@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "wildupdate:teleport",
+    "wildupdate:note_block_play",
+    "wildupdate:item_interact_finish",
+    "wildupdate:instrument_play"
+  ]
+}

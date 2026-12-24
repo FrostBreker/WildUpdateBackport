@@ -4,8 +4,8 @@ import fr.frostbreker.wildupdate.block.SculkVeinBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelAccessor;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -16,15 +16,12 @@ public interface SculkBehaviour {
         @Override
         public boolean attemptSpreadVein(LevelAccessor level, BlockPos pos, BlockState state, @Nullable Collection<Direction> facings, boolean markForPostprocessing) {
             if (facings == null) {
-                if (state.isAir() || state.is(Blocks.WATER)) {
-                    return SculkVeinBlock.regrow(level, pos, state, java.util.Arrays.asList(Direction.values()));
-                }
-                return SculkVeinBlock.spreadVeinsFromPosition(level, pos, state);
+                return SculkVeinBlock.spreadInSameSpace(level, pos, state, markForPostprocessing);
             }
             if (!facings.isEmpty()) {
-                return (state.isAir() || state.is(Blocks.WATER)) && SculkVeinBlock.regrow(level, pos, state, facings);
+                return (state.isAir() || state.getFluidState().is(Fluids.WATER)) && SculkVeinBlock.regrow(level, pos, state, facings);
             }
-            return false;
+            return SculkVeinBlock.spreadAll(level, pos, state, markForPostprocessing);
         }
 
         @Override
@@ -46,7 +43,7 @@ public interface SculkBehaviour {
     }
 
     default boolean attemptSpreadVein(LevelAccessor level, BlockPos pos, BlockState state, @Nullable Collection<Direction> facings, boolean markForPostprocessing) {
-        return SculkVeinBlock.spreadVeinsFromPosition(level, pos, state);
+        return SculkVeinBlock.spreadAll(level, pos, state, markForPostprocessing);
     }
 
     default boolean canChangeBlockStateOnSpread() {

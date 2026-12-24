@@ -10,12 +10,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
-import net.minecraft.world.level.material.Fluids;
 
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
@@ -35,30 +37,50 @@ public class SculkVeinFeature extends Feature<NoneFeatureConfiguration> {
         BlockPos origin = context.origin();
         Random random = context.random();
 
-        BlockState atOrigin = level.getBlockState(origin);
-        if (!atOrigin.isAir() && !atOrigin.is(Blocks.WATER)) {
+        if (!isAirOrWater(level.getBlockState(origin))) {
             return false;
         }
-
-        BlockState veinState = ModBlocks.SCULK_VEIN.get().defaultBlockState()
-                .setValue(BlockStateProperties.WATERLOGGED, atOrigin.getFluidState().getType() == Fluids.WATER);
-
-        boolean attached = false;
-        for (Direction dir : Direction.values()) {
-            BlockPos neighborPos = origin.relative(dir);
-            BlockState neighbor = level.getBlockState(neighborPos);
-            if (VALID_SUBSTRATES.contains(neighbor.getBlock())
-                    && SculkVeinBlock.canAttachVeinTo(level, dir, neighborPos, neighbor)) {
-                veinState = veinState.setValue(MultifaceBlock.getFaceProperty(dir), true);
-                attached = true;
+        List<Direction> faces = shuffled(random, null);
+        if (placeOn(level, origin, faces, random)) {
+            return true;
+        }
+        for (Direction direction : faces) {
+            BlockPos next = origin.relative(direction);
+            BlockState state = level.getBlockState(next);
+            if ((isAirOrWater(state) || state.is(ModBlocks.SCULK_VEIN.get()))
+                    && placeOn(level, next, shuffled(random, direction.getOpposite()), random)) {
+                return true;
             }
         }
+        return false;
+    }
 
-        if (!attached) {
-            return false;
+    /** Puts a vein on the first of the given faces that touches cave rock, then lets it creep one step further. */
+    private static boolean placeOn(WorldGenLevel level, BlockPos pos, List<Direction> faces, Random random) {
+        for (Direction face : faces) {
+            if (VALID_SUBSTRATES.contains(level.getBlockState(pos.relative(face)).getBlock())) {
+                BlockState vein = ((MultifaceBlock) ModBlocks.SCULK_VEIN.get())
+                        .getStateForPlacement(level.getBlockState(pos), level, pos, face);
+                if (vein == null) {
+                    return false;
+                }
+                level.setBlock(pos, vein, 3);
+                level.getChunk(pos).markPosForPostprocessing(pos);
+                SculkVeinBlock.spreadFromFaceRandomly(level, pos, vein, face, random, true);
+                return true;
+            }
         }
+        return false;
+    }
 
-        level.setBlock(origin, veinState, 2);
-        return true;
+    private static List<Direction> shuffled(Random random, @Nullable Direction except) {
+        List<Direction> directions = new ArrayList<>(List.of(Direction.values()));
+        directions.remove(except);
+        Collections.shuffle(directions, random);
+        return directions;
+    }
+
+    private static boolean isAirOrWater(BlockState state) {
+        return state.isAir() || state.is(Blocks.WATER);
     }
 }

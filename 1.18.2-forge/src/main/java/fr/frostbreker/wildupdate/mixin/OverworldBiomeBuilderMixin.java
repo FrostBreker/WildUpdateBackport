@@ -53,7 +53,7 @@ public abstract class OverworldBiomeBuilderMixin {
                 this.FULL_RANGE,
                 this.FULL_RANGE,
                 Climate.Parameter.span(this.erosions[0], this.erosions[1]),
-                Climate.Parameter.span(0.8F, 1.5F),
+                Climate.Parameter.point(1.1F),
                 this.FULL_RANGE,
                 0.0F
         );

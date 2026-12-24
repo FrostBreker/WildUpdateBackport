@@ -8,6 +8,7 @@ import fr.frostbreker.wildupdate.init.ModGameRules;
 import fr.frostbreker.wildupdate.init.ModSounds;
 import fr.frostbreker.wildupdate.network.WildLevelEventPacket;
 import fr.frostbreker.wildupdate.network.WildNetwork;
+import fr.frostbreker.wildupdate.sculk.Vibrations;
 import fr.frostbreker.wildupdate.sculk.WardenSpawnTracker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -25,9 +26,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
-import javax.annotation.Nullable;
 import java.util.OptionalInt;
 import java.util.function.BiFunction;
+import javax.annotation.Nullable;
 
 public class SculkShriekerBlockEntity extends BlockEntity {
     public static final int LISTENER_RANGE = 8;
@@ -93,6 +94,7 @@ public class SculkShriekerBlockEntity extends BlockEntity {
                         pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 64.0D, level.dimension())),
                 new WildLevelEventPacket(WildLevelEventPacket.EVENT_SCULK_SHRIEK, pos, 0)
         );
+        Vibrations.wardensHear(level, pos, source);
     }
 
     private boolean canRespond(ServerLevel level) {
