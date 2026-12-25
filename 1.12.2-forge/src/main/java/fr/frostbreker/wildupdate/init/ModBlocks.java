@@ -249,6 +249,8 @@ public final class ModBlocks {
         ModelLoader.setCustomStateMapper(MUD_BRICK_SLAB, new net.minecraft.client.renderer.block.statemap.StateMap.Builder().ignore(BlockWildSlab.VARIANT).build());
         ModelLoader.setCustomStateMapper(MUD_BRICK_DOUBLE_SLAB, new net.minecraft.client.renderer.block.statemap.StateMap.Builder().ignore(BlockWildSlab.VARIANT, net.minecraft.block.BlockSlab.HALF).build());
         ModelLoader.setCustomStateMapper(MUD_BRICK_WALL, new net.minecraft.client.renderer.block.statemap.StateMap.Builder().ignore(net.minecraft.block.BlockWall.VARIANT).build());
+        ModelLoader.setCustomStateMapper(MANGROVE_SIGN, new net.minecraft.client.renderer.block.statemap.StateMap.Builder().ignore(net.minecraft.block.BlockStandingSign.ROTATION).build());
+        ModelLoader.setCustomStateMapper(MANGROVE_WALL_SIGN, new net.minecraft.client.renderer.block.statemap.StateMap.Builder().ignore(net.minecraft.block.BlockWallSign.FACING).build());
         for (Item i : ITEM_BLOCKS) {
             ModelLoader.setCustomModelResourceLocation(i, 0, new ModelResourceLocation(i.getRegistryName(), "inventory"));
         }
