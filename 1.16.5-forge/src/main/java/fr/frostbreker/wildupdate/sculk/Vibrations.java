@@ -59,6 +59,10 @@ public final class Vibrations {
 
     /** Something happened; state is the block it happened to, if any. */
     public static void post(ServerWorld level, WildGameEvent event, BlockPos pos, @Nullable Entity cause, @Nullable BlockState state) {
+        // Entities also mount in a chunk that is still being made or loaded: asking the world for a block there would freeze the game.
+        if (level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+            return;
+        }
         if (event.getVibrationFrequency() > 0) {
             if (cause != null && (cause.isSpectator() || cause instanceof WardenEntity || isWool(cause)) || state != null && isWool(state)) {
                 return;

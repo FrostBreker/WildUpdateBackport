@@ -33,7 +33,8 @@ public class WildSculkEvents {
 
     @SubscribeEvent
     public void onVanillaGameEvent(VanillaGameEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) {
+        // Entities also mount in a chunk that is still being made or loaded: asking the level for a block there would freeze the game.
+        if (!(event.getLevel() instanceof ServerLevel level) || !Vibrations.isReady(level, event.getEventPosition())) {
             return;
         }
         // Wool and carpets: heard by nothing, vanilla sculk sensors included.

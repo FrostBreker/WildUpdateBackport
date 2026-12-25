@@ -171,6 +171,11 @@ public final class Vibrations {
         return true;
     }
 
+    /** Whether the chunk is there for good. Asked from another thread, the answer is no. */
+    public static boolean isReady(ServerLevel level, BlockPos pos) {
+        return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
+    }
+
     public static boolean isDampened(ServerLevel level, GameEvent event, BlockPos pos) {
         boolean movement = event == GameEvent.STEP || event == GameEvent.HIT_GROUND;
         return level.getBlockState(pos).is(ModTags.Blocks.DAMPENS_VIBRATIONS)
