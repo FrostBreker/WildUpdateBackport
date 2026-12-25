@@ -10,9 +10,9 @@
 
 | Minecraft | Version | Forge | Java | Dependencies |
 | :--- | :--- | :--- | :--- | :--- |
-| **1.18.2** | `1.0.0` | `40.2.0` | 17 | `FrostBackportLib 1.0.2+` |
-| **1.16.5** | `1.0.0` | `36.2.39` | 8 | `FrostBackportLib 1.0.2+`, `CavesAndCliffsBackport 1.0.0+` |
-| **1.12.2** | `1.0.0` | `14.23.5.2860` | 8 | `FrostBackportLib 1.0.2+`, `CavesAndCliffsBackport 1.0.2+` |
+| **1.18.2** | `1.1.0` | `40.2.0` | 17 | `FrostBackportLib 1.0.2+` |
+| **1.16.5** | `1.1.0` | `36.2.39` | 8 | `FrostBackportLib 1.0.2+`, `CavesAndCliffsBackport 1.0.0+` |
+| **1.12.2** | `1.1.0` | `14.23.5.2860` | 8 | `FrostBackportLib 1.0.2+`, `CavesAndCliffsBackport 1.0.2+` |
 
 ---
 

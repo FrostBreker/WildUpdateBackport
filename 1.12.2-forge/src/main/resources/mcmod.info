@@ -3,7 +3,7 @@
     "modid": "wildupdate",
     "name": "Wild Update Backport",
     "description": "Backports Minecraft 1.19 (The Wild Update): Deep Dark, Ancient City, Warden, Sculk, Mangrove Swamp, Frogs, Tadpoles, Allay, Swift Sneak, Darkness, Chest Boats, Recovery Compass.",
-    "version": "1.0.0-1.12.2",
+    "version": "1.1.0-1.12.2",
     "mcversion": "1.12.2",
     "authorList": ["FrostBreker"],
     "logoFile": "logo.png",

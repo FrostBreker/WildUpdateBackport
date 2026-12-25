@@ -45,7 +45,7 @@ import org.apache.logging.log4j.Logger;
 public class WildUpdateMod {
     public static final String MOD_ID = "wildupdate";
     public static final String NAME = "Wild Update Backport";
-    public static final String VERSION = "1.0.0-1.12.2";
+    public static final String VERSION = "1.1.0-1.12.2";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 
     public static final String RULE_DO_WARDEN_SPAWNING = "doWardenSpawning";
